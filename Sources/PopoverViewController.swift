@@ -203,10 +203,10 @@ final class PopoverViewController: NSViewController {
 
         let dot = DotView(color: statusColor(state))
         dot.toolTip = statusTooltip(state)
-        let title = UI.label("额度条", size: 12.5, weight: .semibold)
+        let title = UI.label("额度条", size: 13.5, weight: .semibold)
         let caption = UI.label(
             Format.updated(state.latestSuccess),
-            size: 9.5,
+            size: 11,
             color: .secondaryLabelColor
         )
         let titleStack = UI.vstack([title, caption], spacing: 1, alignment: .leading)
@@ -259,7 +259,7 @@ final class PopoverViewController: NSViewController {
         )
         let currency = UI.label(
             primary.currency,
-            size: 8.5,
+            size: 10,
             weight: .semibold,
             color: palette.accentText
         )
@@ -274,7 +274,7 @@ final class PopoverViewController: NSViewController {
         }
         let footnote = UI.label(
             secondaryParts.joined(separator: " · "),
-            size: 9.5,
+            size: 11,
             color: snapshot.isAvailable ? .secondaryLabelColor : Theme.warning,
             monospacedDigits: true
         )
@@ -448,7 +448,7 @@ final class PopoverViewController: NSViewController {
         if low { percent.textColor = Theme.warning }
         let caption = UI.label(
             "周剩余",
-            size: 8.5,
+            size: 10,
             weight: .semibold,
             color: low ? Theme.warning : palette.accentText
         )
@@ -464,7 +464,7 @@ final class PopoverViewController: NSViewController {
         let text = resetAt.map { "\(Format.resetDate($0)) 重置" } ?? "重置时间未知"
         let label = UI.label(
             text,
-            size: 9.5,
+            size: 11,
             color: resetAt == nil ? .tertiaryLabelColor : .secondaryLabelColor
         )
         label.toolTip = resetAt == nil
@@ -477,20 +477,20 @@ final class PopoverViewController: NSViewController {
     }
 
     private func providerName(_ name: String) -> NSTextField {
-        let label = UI.label(name, size: 12.5, weight: .semibold)
+        let label = UI.label(name, size: 13.5, weight: .semibold)
         label.setContentCompressionResistancePriority(.required, for: .horizontal)
         return label
     }
 
     private func subline(_ text: String, symbol: String, palette: Theme.Palette) -> NSView {
         UI.hstack(
-            [UI.symbol(symbol, color: palette.accentText), UI.label(text, size: 9.5, color: .secondaryLabelColor)],
+            [UI.symbol(symbol, color: palette.accentText), UI.label(text, size: 11, color: .secondaryLabelColor)],
             spacing: 4
         )
     }
 
     private func loadingLabel() -> NSTextField {
-        UI.label("查询中…", size: 9.5, color: .secondaryLabelColor)
+        UI.label("查询中…", size: 11, color: .secondaryLabelColor)
     }
 
     private func statusCard(

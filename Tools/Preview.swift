@@ -76,6 +76,7 @@ struct Preview {
         )
         backdrop.addSubview(content)
         backdrop.layoutSubtreeIfNeeded()
+        markTreeForDisplay(backdrop)
 
         let scale: CGFloat = 2
         guard let bitmap = NSBitmapImageRep(
@@ -98,6 +99,17 @@ struct Preview {
             throw PreviewError("could not encode PNG")
         }
         try png.write(to: url)
+    }
+
+    /// Layer-backed views can keep contents drawn at an earlier, narrower frame.
+    /// Ask the whole tree to redraw before the snapshot is taken.
+    @MainActor
+    private static func markTreeForDisplay(_ view: NSView) {
+        view.needsDisplay = true
+        view.needsLayout = true
+        for subview in view.subviews {
+            markTreeForDisplay(subview)
+        }
     }
 
     private static func outputDirectory() -> URL {

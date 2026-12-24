@@ -1,13 +1,13 @@
 import AppKit
 
 enum Theme {
-    static let width: CGFloat = 300
+    static let width: CGFloat = 330
     static let outerPadding: CGFloat = 9
     static let tileSpacing: CGFloat = 7
     static let tileRadius: CGFloat = 14
     static let tileInsets = NSEdgeInsets(top: 7, left: 10, bottom: 7, right: 11)
     static let meterHeight: CGFloat = 3
-    static let logoSide: CGFloat = 30
+    static let logoSide: CGFloat = 32
     static let lowQuotaThreshold: Double = 20
 
     /// One provider's card identity: its logo plus the brand colours the card
@@ -255,7 +255,7 @@ enum UI {
     }
 
     /// Headline value: rounded bold numerals that stay stable while refreshing.
-    static func valueLabel(_ text: String, size: CGFloat = 20) -> NSTextField {
+    static func valueLabel(_ text: String, size: CGFloat = 22) -> NSTextField {
         let label = NSTextField(labelWithString: text)
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = Fonts.number(size)
@@ -271,14 +271,14 @@ enum UI {
         return label
     }
 
-    static func errorLabel(_ text: String, size: CGFloat = 9.5) -> NSTextField {
+    static func errorLabel(_ text: String, size: CGFloat = 11) -> NSTextField {
         label(text, size: size, color: Theme.warning, wraps: true)
     }
 
     /// Small SF Symbol used as a leading decoration, tinted by the caller.
     static func symbol(
         _ name: String,
-        pointSize: CGFloat = 9,
+        pointSize: CGFloat = 10.5,
         color: NSColor = .secondaryLabelColor
     ) -> NSImageView {
         let view = NSImageView()
@@ -691,7 +691,7 @@ final class ChipButton: NSView {
     ) -> ChipButton {
         let image = (NSImage(systemSymbolName: symbol, accessibilityDescription: tooltip) ?? NSImage())
             .withSymbolConfiguration(
-                NSImage.SymbolConfiguration(pointSize: 11.5, weight: .medium)
+                NSImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
             ) ?? NSImage()
         let button = NSButton(image: image, target: target, action: action)
         button.translatesAutoresizingMaskIntoConstraints = false
@@ -731,7 +731,7 @@ final class ChipButton: NSView {
         target: AnyObject,
         action: Selector
     ) -> ChipButton {
-        let font = NSFont.systemFont(ofSize: 9, weight: .medium)
+        let font = NSFont.systemFont(ofSize: 10.5, weight: .medium)
         let button = NSButton(title: title, target: target, action: action)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.isBordered = false
@@ -743,7 +743,7 @@ final class ChipButton: NSView {
         if let symbol,
            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(
-                NSImage.SymbolConfiguration(pointSize: 9.5, weight: .medium)
+                NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
             ) {
             button.image = image
             button.imagePosition = .imageLeading
@@ -754,7 +754,7 @@ final class ChipButton: NSView {
         button.setAccessibilityLabel(title)
         button.setAccessibilityHelp(tooltip)
 
-        let chip = ChipButton(button: button, diameter: nil, height: 20)
+        let chip = ChipButton(button: button, diameter: nil, height: 22)
         chip.alphaValue = enabled ? 1 : 0.5
         return chip
     }

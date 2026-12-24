@@ -254,7 +254,7 @@ final class SettingsWindowController: NSWindowController {
         )
         let codexTitle = UI.label("Codex 样式", size: 12.5, weight: .medium)
         let codexHint = UI.label(
-            "转发的其实是 Codex 时打开，替换图标与主题色",
+            "转发的其实是 Codex 时打开，替换图标、标题与主题色",
             size: 11,
             color: .secondaryLabelColor
         )

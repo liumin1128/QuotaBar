@@ -379,6 +379,7 @@ final class PopoverViewController: NSViewController {
         let provider = state.sub2api
         let reset = state.resetCredits
         let palette = state.sub2apiCodexStyle ? Theme.codex : Theme.sub2API
+        let providerTitle = state.sub2apiCodexStyle ? "OpenAI" : "Sub2API"
 
         let countText = reset.info?.availableCount.map(String.init) ?? "—"
         let resetTitle = reset.isLoading ? "查询中…" : "查询重置卡 · \(countText)"
@@ -401,7 +402,7 @@ final class PopoverViewController: NSViewController {
             return makeCard(
                 palette: palette,
                 parts: CardParts(
-                    name: "Sub2API",
+                    name: providerTitle,
                     valueColumn: weeklyValueColumn(weekly, palette: palette),
                     meta: resetDateLabel(weekly.resetAt, palette: palette),
                     titleAccessory: resetButton,
@@ -412,7 +413,7 @@ final class PopoverViewController: NSViewController {
         }
 
         return statusCard(
-            name: "Sub2API",
+            name: providerTitle,
             palette: palette,
             isLoading: provider.isLoading,
             error: provider.error,

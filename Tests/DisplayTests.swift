@@ -255,7 +255,8 @@ private func testSettingsSwitches() async throws {
     let popover = PopoverViewController(store: store, onOpenSettings: {})
     _ = popover.view
     expect(!containsText(popover.view, "MiniMax"), "hidden MiniMax has no card")
-    expect(containsText(popover.view, "Sub2API"), "visible Sub2API still has a card")
+    expect(containsText(popover.view, "OpenAI"), "Codex style renames the card title to OpenAI")
+    expect(!containsText(popover.view, "Sub2API"), "the old Sub2API title is hidden in Codex style")
     expect(containsImageLabel("Codex 标识", in: popover.view), "Codex style replaces the Sub2API logo")
     expect(
         !containsImageLabel("Sub2API 标识", in: popover.view),
@@ -399,17 +400,27 @@ private func testCardValueLayout() async throws {
         "the secondary DeepSeek USD balance is not shown"
     )
 
-    guard let title = fields.first(where: { $0.stringValue == "Sub2API" }),
+    guard let title = fields.first(where: { $0.stringValue == "OpenAI" }),
           let resetButton = findView(in: popover.view, where: {
               (button: NSButton) in button.title.hasPrefix("查询重置卡")
           }) else {
-        expect(false, "Sub2API title and reset-card button are measurable")
+        expect(false, "OpenAI title and reset-card button are measurable")
         return
     }
     let titleRect = title.convert(title.bounds, to: popover.view)
     let buttonRect = resetButton.convert(resetButton.bounds, to: popover.view)
     expect(buttonRect.minX >= titleRect.maxX, "reset-card button sits to the right of the title")
     expect(abs(buttonRect.midY - titleRect.midY) < 3, "reset-card button shares the title line")
+
+    var plainSnapshot = PopoverSnapshot(store: store)
+    plainSnapshot.sub2apiCodexStyle = false
+    let plainPopover = PopoverViewController(
+        snapshot: plainSnapshot,
+        actions: PopoverActions(refresh: {}, openSettings: {}, queryResetCredits: {})
+    )
+    _ = plainPopover.view
+    expect(containsText(plainPopover.view, "Sub2API"), "non-Codex style keeps the Sub2API title")
+    expect(!containsText(plainPopover.view, "OpenAI"), "non-Codex style does not show OpenAI")
 }
 
 @MainActor

@@ -1,11 +1,11 @@
 import AppKit
 
 enum Theme {
-    static let width: CGFloat = 330
-    static let outerPadding: CGFloat = 9
-    static let tileSpacing: CGFloat = 7
-    static let tileRadius: CGFloat = 14
-    static let tileInsets = NSEdgeInsets(top: 7, left: 10, bottom: 7, right: 11)
+    static let width: CGFloat = 352
+    static let outerPadding: CGFloat = 14
+    static let tileSpacing: CGFloat = 10
+    static let tileRadius: CGFloat = 16
+    static let tileInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
     static let meterHeight: CGFloat = 3
     static let logoSide: CGFloat = 32
     static let lowQuotaThreshold: Double = 20
@@ -392,7 +392,7 @@ final class HairlineView: NSView {
 final class DotView: NSView {
     private let color: NSColor
 
-    init(color: NSColor, diameter: CGFloat = 7) {
+    init(color: NSColor, diameter: CGFloat = 8) {
         self.color = color
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -606,13 +606,13 @@ final class CardView: NSView {
 final class SettingsCardView: NSView {
     init(
         content: NSView,
-        insets: NSEdgeInsets = NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
+        insets: NSEdgeInsets = NSEdgeInsets(top: 16, left: 18, bottom: 16, right: 18)
     ) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
 
-        layer?.cornerRadius = 12
+        layer?.cornerRadius = 14
         layer?.cornerCurve = .continuous
         layer?.borderWidth = 1
 
@@ -680,8 +680,8 @@ final class ChipButton: NSView {
             constraints.append(button.leadingAnchor.constraint(equalTo: leadingAnchor))
             constraints.append(button.trailingAnchor.constraint(equalTo: trailingAnchor))
         } else {
-            constraints.append(button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8))
-            constraints.append(button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8))
+            constraints.append(button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10))
+            constraints.append(button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10))
             setContentHuggingPriority(.required, for: .horizontal)
             setContentCompressionResistancePriority(.required, for: .horizontal)
         }
@@ -747,7 +747,7 @@ final class ChipButton: NSView {
     ) -> ChipButton {
         let image = (NSImage(systemSymbolName: symbol, accessibilityDescription: tooltip) ?? NSImage())
             .withSymbolConfiguration(
-                NSImage.SymbolConfiguration(pointSize: 12.5, weight: .medium)
+                NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
             ) ?? NSImage()
         let button = NSButton(image: image, target: target, action: action)
         button.translatesAutoresizingMaskIntoConstraints = false
@@ -759,7 +759,7 @@ final class ChipButton: NSView {
         button.isEnabled = !loading
         button.isHidden = loading
 
-        let chip = ChipButton(button: button, diameter: 26, height: 26)
+        let chip = ChipButton(button: button, diameter: 28, height: 28)
         if loading {
             let spinner = NSProgressIndicator()
             spinner.translatesAutoresizingMaskIntoConstraints = false
@@ -810,7 +810,7 @@ final class ChipButton: NSView {
         button.setAccessibilityLabel(title)
         button.setAccessibilityHelp(tooltip)
 
-        let chip = ChipButton(button: button, diameter: nil, height: 22)
+        let chip = ChipButton(button: button, diameter: nil, height: 24)
         chip.alphaValue = enabled ? 1 : 0.5
         return chip
     }

@@ -1,10 +1,10 @@
 import AppKit
 
 final class SettingsWindowController: NSWindowController {
-    private static let contentWidth: CGFloat = 600
-    private static let horizontalPadding: CGFloat = 24
-    private static let verticalPadding: CGFloat = 20
-    private static let maxVisibleHeight: CGFloat = 840
+    private static let contentWidth: CGFloat = 640
+    private static let horizontalPadding: CGFloat = 28
+    private static let verticalPadding: CGFloat = 24
+    private static let maxVisibleHeight: CGFloat = 900
 
     private let store: QuotaStore
     private let configFileDisplayPath: String
@@ -80,7 +80,7 @@ final class SettingsWindowController: NSWindowController {
                     wraps: true
                 ),
             ],
-            spacing: 6,
+            spacing: 8,
             alignment: .width
         )
 
@@ -94,7 +94,7 @@ final class SettingsWindowController: NSWindowController {
                 miniMaxCard(),
                 sub2APICard(),
             ],
-            spacing: 10,
+            spacing: 12,
             alignment: .width
         )
 
@@ -103,7 +103,7 @@ final class SettingsWindowController: NSWindowController {
                 sectionHeader("状态栏"),
                 statusBarCard(),
             ],
-            spacing: 8,
+            spacing: 10,
             alignment: .width
         )
 
@@ -123,13 +123,13 @@ final class SettingsWindowController: NSWindowController {
                 UI.hairline(),
                 UI.hstack([statusLabel, UI.spacer(), cancel, save], spacing: 8),
             ],
-            spacing: 14,
+            spacing: 16,
             alignment: .width
         )
 
         let stack = UI.vstack(
             [intro, providers, statusBar, footer],
-            spacing: 16,
+            spacing: 18,
             alignment: .width
         )
 
@@ -200,7 +200,7 @@ final class SettingsWindowController: NSWindowController {
         )
         let fieldsRow = UI.hstack(
             [keyGroup, totalQuotaGroup],
-            spacing: 10,
+            spacing: 12,
             alignment: .top
         )
         keyGroup.widthAnchor.constraint(
@@ -244,7 +244,7 @@ final class SettingsWindowController: NSWindowController {
             hint: "默认 \(AppConfig.defaultSub2APIAccountID)",
             field: accountIDField
         )
-        let serviceRow = UI.hstack([urlGroup, idGroup], spacing: 10, alignment: .top)
+        let serviceRow = UI.hstack([urlGroup, idGroup], spacing: 12, alignment: .top)
         urlGroup.widthAnchor.constraint(equalTo: idGroup.widthAnchor, multiplier: 2.1).isActive = true
 
         let codexIcon = LogoTileView(
@@ -260,12 +260,12 @@ final class SettingsWindowController: NSWindowController {
         )
         let codexText = UI.vstack(
             [codexTitle, codexHint],
-            spacing: 1,
+            spacing: 2,
             alignment: .leading
         )
         let codexRow = UI.hstack(
             [codexIcon, codexText, UI.spacer(), codexStyleSwitch],
-            spacing: 8
+            spacing: 10
         )
 
         return providerCard(
@@ -302,18 +302,18 @@ final class SettingsWindowController: NSWindowController {
         let logo = LogoTileView(
             palette: palette,
             accessibilityLabel: "\(name) 标识",
-            side: 28
+            side: 30
         )
         let title = UI.label(name, size: 15, weight: .semibold)
         let caption = UI.label(subtitle, size: 11, color: .secondaryLabelColor)
-        let titleBlock = UI.vstack([title, caption], spacing: 1, alignment: .leading)
+        let titleBlock = UI.vstack([title, caption], spacing: 2, alignment: .leading)
         let switchLabel = UI.label("显示", size: 11, color: .secondaryLabelColor)
-        let switchGroup = UI.hstack([switchLabel, toggle], spacing: 5)
+        let switchGroup = UI.hstack([switchLabel, toggle], spacing: 6)
         let header = UI.hstack(
             [logo, titleBlock, UI.spacer(), switchGroup],
-            spacing: 9
+            spacing: 10
         )
-        let inner = UI.vstack([header] + content, spacing: 10, alignment: .width)
+        let inner = UI.vstack([header] + content, spacing: 12, alignment: .width)
         return SettingsCardView(content: inner)
     }
 
@@ -324,7 +324,7 @@ final class SettingsWindowController: NSWindowController {
                 UI.label(caption, size: 11, color: .secondaryLabelColor, wraps: true)
             )
         }
-        return UI.vstack(views, spacing: 3, alignment: .width)
+        return UI.vstack(views, spacing: 4, alignment: .width)
     }
 
     private func statusBarCard() -> NSView {
@@ -332,7 +332,7 @@ final class SettingsWindowController: NSWindowController {
         let title = UI.label("状态栏显示模式", size: 12.5, weight: .medium)
         let header = UI.hstack(
             [icon, title, UI.spacer(), statusBarModeControl],
-            spacing: 9
+            spacing: 10
         )
         let hint = UI.label(
             "数值显示额度摘要；同心圆环由内到外依次为 DeepSeek、MiniMax、Sub2API；仅图标只保留柱状图。",
@@ -340,7 +340,7 @@ final class SettingsWindowController: NSWindowController {
             color: .secondaryLabelColor,
             wraps: true
         )
-        let inner = UI.vstack([header, hint], spacing: 6, alignment: .width)
+        let inner = UI.vstack([header, hint], spacing: 8, alignment: .width)
         return SettingsCardView(content: inner)
     }
 
@@ -437,7 +437,7 @@ final class SettingsWindowController: NSWindowController {
             [titleLabel, UI.spacer(), hintLabel],
             spacing: 8
         )
-        return UI.vstack([header, field], spacing: 5, alignment: .width)
+        return UI.vstack([header, field], spacing: 6, alignment: .width)
     }
 
     private func keyHint(environmentName: String) -> String {

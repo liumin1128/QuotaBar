@@ -237,10 +237,10 @@ final class PopoverViewController: NSViewController {
             size: 11,
             color: .secondaryLabelColor
         )
-        let titleStack = UI.vstack([title, caption], spacing: 1, alignment: .leading)
-        let identity = UI.hstack([dot, titleStack], spacing: 7, alignment: .centerY)
+        let titleStack = UI.vstack([title, caption], spacing: 2, alignment: .leading)
+        let identity = UI.hstack([dot, titleStack], spacing: 8, alignment: .centerY)
 
-        return UI.hstack([identity, UI.spacer(), refresh, settings], spacing: 6)
+        return UI.hstack([identity, UI.spacer(), refresh, settings], spacing: 8)
     }
 
     private func statusColor(_ state: PopoverSnapshot) -> NSColor {
@@ -284,7 +284,7 @@ final class PopoverViewController: NSViewController {
     private func emptyProvidersView() -> NSView {
         let title = UI.label("没有显示的供应商", size: 13.5, weight: .semibold)
         let hint = UI.label("在设置中打开开关即可显示", size: 11, color: .secondaryLabelColor)
-        let text = UI.vstack([title, hint], spacing: 3, alignment: .centerX)
+        let text = UI.vstack([title, hint], spacing: 4, alignment: .centerX)
         let box = NSView()
         box.translatesAutoresizingMaskIntoConstraints = false
         box.addSubview(text)
@@ -453,11 +453,11 @@ final class PopoverViewController: NSViewController {
     private func makeCard(palette: Theme.Palette, parts: CardParts) -> NSView {
         var titleViews: [NSView] = [providerName(parts.name)]
         if let accessory = parts.titleAccessory { titleViews.append(accessory) }
-        let titleRow = UI.hstack(titleViews, spacing: 6)
-        let leftColumn = UI.vstack([titleRow, parts.meta], spacing: 2, alignment: .leading)
+        let titleRow = UI.hstack(titleViews, spacing: 8)
+        let leftColumn = UI.vstack([titleRow, parts.meta], spacing: 3, alignment: .leading)
         let mainRow = UI.hstack(
             [leftColumn, UI.spacer(), parts.valueColumn],
-            spacing: 6,
+            spacing: 8,
             alignment: .top
         )
         var rows: [NSView] = [mainRow]
@@ -465,7 +465,7 @@ final class PopoverViewController: NSViewController {
             rows.append(UI.errorLabel(error))
         }
 
-        let content = UI.vstack(rows, spacing: 3)
+        let content = UI.vstack(rows, spacing: 4)
         var insets = Theme.tileInsets
         if parts.fraction != nil {
             insets.bottom += Theme.meterHeight
@@ -477,7 +477,7 @@ final class PopoverViewController: NSViewController {
                 LogoTileView(palette: palette, accessibilityLabel: logoLabel(palette, name: parts.name)),
                 content,
             ],
-            spacing: 9,
+            spacing: 12,
             alignment: .centerY
         )
         return CardView(
@@ -500,7 +500,7 @@ final class PopoverViewController: NSViewController {
             note.alignment = .right
             views.append(note)
         }
-        return UI.vstack(views, spacing: 1, alignment: .trailing)
+        return UI.vstack(views, spacing: 2, alignment: .trailing)
     }
 
     private func logoLabel(_ palette: Theme.Palette, name: String) -> String {
@@ -537,7 +537,7 @@ final class PopoverViewController: NSViewController {
             : "重置时间按本机时区显示"
         return UI.hstack(
             [UI.symbol("clock", color: palette.accentText), label],
-            spacing: 4
+            spacing: 5
         )
     }
 
@@ -550,7 +550,7 @@ final class PopoverViewController: NSViewController {
     private func subline(_ text: String, symbol: String, palette: Theme.Palette) -> NSView {
         UI.hstack(
             [UI.symbol(symbol, color: palette.accentText), UI.label(text, size: 11, color: .secondaryLabelColor)],
-            spacing: 4
+            spacing: 5
         )
     }
 
@@ -568,7 +568,7 @@ final class PopoverViewController: NSViewController {
         var titleViews: [NSView] = [providerName(name)]
         if let titleAccessory { titleViews.append(titleAccessory) }
         titleViews.append(UI.spacer())
-        var rows: [NSView] = [UI.hstack(titleViews, spacing: 6)]
+        var rows: [NSView] = [UI.hstack(titleViews, spacing: 8)]
         if isLoading {
             rows.append(loadingLabel())
         } else if let error {
@@ -578,9 +578,9 @@ final class PopoverViewController: NSViewController {
         let body = UI.hstack(
             [
                 LogoTileView(palette: palette, accessibilityLabel: logoLabel(palette, name: name)),
-                UI.vstack(rows, spacing: 3),
+                UI.vstack(rows, spacing: 4),
             ],
-            spacing: 9,
+            spacing: 12,
             alignment: .centerY
         )
 

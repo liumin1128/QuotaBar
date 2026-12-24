@@ -1,6 +1,10 @@
 # 额度条 · QuotaBar
 
-极致精简的 macOS 原生状态栏额度查询应用：纯 AppKit、无第三方依赖、无后台服务、无 Dock 图标。默认面板内容区 **330 × 241 pt**（v1.1 为 300 × 205）；可在设置中开关供应商、切换 Codex 样式，配置 DeepSeek 总额度与状态栏模式（数值 / 同心圆环 / 仅图标）。
+极致精简的 macOS 原生状态栏额度查询应用：纯 AppKit、无第三方依赖、无后台服务、无 Dock 图标。默认面板内容区 **352 × 282 pt**（v1.1 为 300 × 205）；可在设置中开关供应商、切换 Codex 样式，配置 DeepSeek 总额度与状态栏模式（数值 / 同心圆环 / 仅图标）。
+
+<img src="Resources/AppIcon-1024.png" width="128" alt="额度条应用图标">
+
+应用图标：深蓝圆角底上的三层同心圆环，蓝 / 粉 / 青对应 DeepSeek / MiniMax / Sub2API；`AppIcon.icns` 已随构建放入应用包。
 
 ![额度条弹窗（浅色）](docs/previews/popover-light.png)
 
@@ -18,9 +22,10 @@
 - **额度条**：MiniMax 与 Sub2API 卡片底边有一条 3pt 满宽额度条，填充为品牌色，剩余 ≤ 20% 时换成警示色。它只是把已有的“周剩余”画成一条线，不新增数值。
 - **顶部标题栏**：左侧是状态灯（全部成功为绿、有失败为橙、查询中为灰）、标题“额度条”和更新时间，右侧是刷新、设置两个 26pt 圆形按钮。
 - **两行网格**：logo 右侧左列是平台名和副行（DeepSeek 为“账户余额”，其余为重置时间）；右列是主数值，币种 / “周剩余”单位放到数值正下方并统一靠右。Sub2API 的“查询重置卡 · N”按钮紧挨在平台名右侧；DeepSeek 不再显示次级 USD 余额。logo 与文字块垂直居中在同一条水平线上。
-- **字体层级**：主数值用圆体等宽数字 22pt，平台名 13.5pt semibold，副行和说明文字 11pt，单位和“周剩余”10pt。面板宽度从 300 加到 330pt，保证放大后的平台名、重置卡按钮和重置时间都能排下。
+- **字体层级**：主数值用圆体等宽数字 22pt，平台名 13.5pt semibold，副行和说明文字 11pt，单位和“周剩余”10pt。面板宽度为 352pt（v1.1 为 300pt），保证放大后的平台名、重置卡按钮和重置时间都能排下。
+- **留白**：按 macOS 的 8pt 节奏放宽——面板外边距 14pt、卡片间距 10pt、卡片内边距上下 10pt / 左右 14pt，logo 与文字间距 12pt；顶部圆形按钮 28pt、文字胶囊高 24pt。设置窗口外边距 28pt / 24pt，卡片内边距 16pt / 18pt，分组间距 12–18pt。
 
-面板因此从 300 × 205 变为 **330 × 241 pt**（空配置态 330 × 217；低额度带错误态 330 × 258）。
+面板因此从 300 × 205 变为 **352 × 282 pt**（空配置态 352 × 260；低额度带错误态 352 × 300）。
 
 ### 显示开关、DeepSeek 总额度与状态栏模式
 
@@ -28,7 +33,7 @@
 - **DeepSeek 总额度与进度条**：设置页的 DeepSeek 卡片新增“总额度”输入，默认 `100`，必须是大于 0 的数字，按主余额币种计。DeepSeek 卡片底部进度条填充比例 = 主余额 ÷ 总额度（截到 0–100%），≤ 20% 时沿用警示色；同一比例也用于状态栏的内圈圆环。
 - **Sub2API 的 Codex 样式**：Sub2API 转发的其实是 Codex 时，打开卡片内的“Codex 样式”开关，logo 从 Sub2API 换成 Codex 的云朵 `>_` 标识，渐变底色、光晕、额度条和小字主题色也从青色换成 Codex 的薰衣草蓝。平台名仍显示 Sub2API。
 - **状态栏显示模式**：设置页提供“数值 / 圆环 / 仅图标”三段选择。“数值”显示 `¥17.95 · 92% · 27%` 摘要（只包含已打开的供应商）；“圆环”在菜单栏绘制三层同心圆环，由内到外依次是 DeepSeek、MiniMax、Sub2API 的剩余占比，沿用各供应商主题色（Codex 样式时外圈用 Codex 主题色；隐藏的供应商与对应的圆环一起省略，未取得数据时只显示轨道）；“仅图标”只保留柱状图。左键打开面板、右键菜单在所有模式下不变。
-- **设置页重排**：按供应商分组的卡片（600 × 813 pt），包含每家的凭据、显示开关、DeepSeek 总额度与 Sub2API 的服务设置；屏幕可用高度不足时在窗口内滚动。状态栏模式用分段控件选择。预览：[浅色](docs/previews/settings-light.png)、[深色](docs/previews/settings-dark.png)。
+- **设置页重排**：按供应商分组的卡片（640 × 896 pt），包含每家的凭据、显示开关、DeepSeek 总额度与 Sub2API 的服务设置；屏幕可用高度不足时在窗口内滚动。状态栏模式用分段控件选择。预览：[浅色](docs/previews/settings-light.png)、[深色](docs/previews/settings-dark.png)。
 - **新增预览**：Codex 样式 [浅色](docs/previews/popover-codex-light.png)、[深色](docs/previews/popover-codex-dark.png)；隐藏 MiniMax 后的精简面板 [浅色](docs/previews/popover-filtered-light.png)、[深色](docs/previews/popover-filtered-dark.png)；同心圆环放大示意 [浅色](docs/previews/status-rings-light.png)、[深色](docs/previews/status-rings-dark.png)。
 
 ### 标识来源与商标
@@ -143,15 +148,15 @@ cd QuotaBar
 | 项目 | 结果 |
 | --- | --- |
 | 可执行文件 | 约 **351 KB** |
-| `.app` 整包 | 约 **376 KB**（含四个 SVG 标识） |
+| `.app` 整包 | 约 **2.1 MB**（含四个 SVG 标识与 `AppIcon.icns`） |
 | `footprint` 物理内存 | 约 **24 MB**（v1.1 实测，空闲、弹窗未打开时） |
 | 空闲 CPU | **0.0%**（v1.1 实测） |
-| 面板内容区 | 默认 **330 × 241 pt**（空配置态 330 × 217；隐藏 MiniMax 的 Codex 视图 330 × 177；全部隐藏 330 × 121） |
+| 面板内容区 | 默认 **352 × 282 pt**（空配置态 352 × 260；隐藏 MiniMax 的 Codex 视图 352 × 208；全部隐藏 352 × 136） |
 | 面板可见元素 | 默认全显示：15 个标签，3 个按钮，3 个 logo；空配置态 9 个标签，3 个按钮，3 个 logo |
 | 刷新负载 | 启动一轮 + 驻留每 5 分钟一轮；只查询已打开的供应商；打开面板超过 60 秒未查询时补一轮 |
-| 设置窗口内容区 | 600 × 813 pt（可用高度不足时滚动） |
+| 设置窗口内容区 | 640 × 896 pt（可用高度不足时滚动） |
 
-没有嵌入 SwiftUI 或第三方库；界面全部是 AppKit 控件，卡片、额度条和按钮表面由 `CardView` / `ChipButton` 用 Core Animation 图层绘制。图标用系统 SF Symbols，图片资源是 `Resources/` 里的四个 SVG 平台标识（共约 7.4 KB），随构建复制进 `.app/Contents/Resources`。
+没有嵌入 SwiftUI 或第三方库；界面全部是 AppKit 控件，卡片、额度条和按钮表面由 `CardView` / `ChipButton` 用 Core Animation 图层绘制。功能图标用系统 SF Symbols，图片资源是 `Resources/` 里的四个 SVG 平台标识（共约 7.4 KB）与 `AppIcon.icns` 应用图标（约 1.7 MB，另存 1024px 的 `AppIcon-1024.png`），随构建复制进 `.app/Contents/Resources`。
 
 ## 验证
 
@@ -167,10 +172,10 @@ cd QuotaBar
                  # 程序化点击查询重置卡、刷新全部、设置并检查 store 状态 → 空配置态
 ```
 
-- `./test.sh` 63/63、`./display-test.sh` 78/78 通过；`./build.sh` 构建通过（可执行文件约 351 KB，整包约 376 KB）。
-- `./preview.sh docs/previews` 渲染了默认、低额度、空配置、Codex 样式、隐藏 MiniMax、状态栏圆环示意与设置页的浅色/深色图；设置页尺寸 600 × 813 pt，在当前屏幕可见高度内无需滚动，可用高度不足时由 `NSScrollView` 滚动。
+- `./test.sh` 63/63、`./display-test.sh` 78/78 通过；`./build.sh` 构建通过（可执行文件约 351 KB，整包约 2.1 MB）。
+- `./preview.sh docs/previews` 渲染了默认、低额度、空配置、Codex 样式、隐藏 MiniMax、状态栏圆环示意与设置页的浅色/深色图；设置页尺寸 640 × 896 pt，在当前屏幕可见高度内无需滚动，可用高度不足时由 `NSScrollView` 滚动。
 - 本轮未重跑 `ui-test.sh`（它需要真实密钥并联网）；README 里的面板与设置页图都是离线渲染，弹窗底色用近似纯色代替系统玻璃。
-- `Resources/` 与构建产物 `.app/Contents/Resources` 均包含四个 SVG 标识；离线测试验证了设置页的开关保存、回读与面板渲染。
+- `Resources/` 与构建产物 `.app/Contents/Resources` 均包含四个 SVG 标识与 `AppIcon.icns`，`Info.plist` 的 `CFBundleIconFile` 指向 `AppIcon`；离线测试验证了设置页的开关保存、回读与面板渲染。
 
 ## 目录
 
@@ -183,7 +188,7 @@ QuotaBar/
 │   ├── QuotaStore.swift           状态、任务去重、刷新/重置卡查询
 │   ├── UIHelpers.swift            主题、格式化、卡片/额度条/按钮、基础布局
 │   ├── StatusBarRings.swift       状态栏三层同心圆环绘制与数据
-│   ├── PopoverViewController.swift  330×241 默认面板（按快照渲染）
+│   ├── PopoverViewController.swift  352×282 默认面板（按快照渲染）
 │   ├── SettingsWindowController.swift  设置窗口
 │   ├── AppDelegate.swift          状态栏、右键菜单、popover、定时器
 │   └── main.swift                 AppKit 入口
@@ -193,7 +198,7 @@ QuotaBar/
 │   └── UIHarness.swift            布局与按钮接线测试（不含 API 假数据）
 ├── Tools/probe.swift              端到端接口探针
 ├── Tools/Preview.swift            固定快照的离线面板渲染
-├── Resources/                     四个 SVG 标识（含可选 Codex）+ 来源说明
+├── Resources/                     四个 SVG 标识、AppIcon.icns / AppIcon-1024.png + 来源说明
 ├── docs/previews/                 面板与设置页的离线渲染图
 ├── Info.plist                     1.1.0（build 2），最低 macOS 26
 ├── build.sh / test.sh / display-test.sh / probe.sh / ui-test.sh / preview.sh

@@ -4,6 +4,10 @@
 <dict>
 	<key>files</key>
 	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<data>
+		JlEX5i0lzOJfdRKGSrTLLvs+OaA=
+		</data>
 		<key>Resources/codex.svg</key>
 		<data>
 		MK+pTgW+nv9DkCXP4fdEvSc6H+I=
@@ -23,6 +27,13 @@
 	</dict>
 	<key>files2</key>
 	<dict>
+		<key>Resources/AppIcon.icns</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			bJ4AOilMwtitNf9y4AROyu5E8AG+v3ZYR8XmpBnTP54=
+			</data>
+		</dict>
 		<key>Resources/codex.svg</key>
 		<dict>
 			<key>hash2</key>

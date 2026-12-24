@@ -188,6 +188,24 @@ enum Format {
         return (sameYear ? shortDateFormatter : longDateFormatter).string(from: date)
     }
 
+    /// A short countdown for a quota reset, e.g. "6 天 14 小时后重置".
+    static func relativeReset(_ date: Date?, reference: Date = Date()) -> String {
+        guard let date else { return "重置时间未知" }
+        let remaining = date.timeIntervalSince(reference)
+        if remaining <= 0 { return "已重置" }
+        if remaining < 60 { return "即将重置" }
+        let totalMinutes = Int(remaining / 60)
+        let days = totalMinutes / (24 * 60)
+        let hours = (totalMinutes % (24 * 60)) / 60
+        if days > 0 {
+            return hours > 0
+                ? "\(days) 天 \(hours) 小时后重置"
+                : "\(days) 天后重置"
+        }
+        if hours > 0 { return "\(hours) 小时后重置" }
+        return "\(max(1, totalMinutes)) 分钟后重置"
+    }
+
     static func updated(_ date: Date?) -> String {
         guard let date else { return "尚未更新" }
         if Calendar.current.isDateInToday(date) {

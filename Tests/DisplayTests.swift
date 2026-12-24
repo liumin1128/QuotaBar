@@ -402,15 +402,19 @@ private func testCardValueLayout() async throws {
 
     guard let title = fields.first(where: { $0.stringValue == "OpenAI" }),
           let resetButton = findView(in: popover.view, where: {
-              (button: NSButton) in button.title.hasPrefix("查询重置卡")
+              (button: NSButton) in button.accessibilityLabel() == "查询重置卡"
           }) else {
         expect(false, "OpenAI title and reset-card button are measurable")
         return
     }
+    expectEqual(resetButton.attributedTitle.string, "1 张重置卡", "reset-card count uses the new wording")
     let titleRect = title.convert(title.bounds, to: popover.view)
     let buttonRect = resetButton.convert(resetButton.bounds, to: popover.view)
-    expect(buttonRect.minX >= titleRect.maxX, "reset-card button sits to the right of the title")
-    expect(abs(buttonRect.midY - titleRect.midY) < 3, "reset-card button shares the title line")
+    expect(buttonRect.midY < titleRect.midY - 3, "reset-card count is back on the meta line, not beside the title")
+    expect(
+        fields.contains { $0.stringValue.hasSuffix("后重置") },
+        "reset time uses a relative countdown"
+    )
 
     var plainSnapshot = PopoverSnapshot(store: store)
     plainSnapshot.sub2apiCodexStyle = false
@@ -421,6 +425,57 @@ private func testCardValueLayout() async throws {
     _ = plainPopover.view
     expect(containsText(plainPopover.view, "Sub2API"), "non-Codex style keeps the Sub2API title")
     expect(!containsText(plainPopover.view, "OpenAI"), "non-Codex style does not show OpenAI")
+
+    let requestsBeforeResetQuery = MockAPI.hosts.count
+    resetButton.performClick(nil)
+    await waitUntilIdle(store)
+    expectEqual(
+        MockAPI.hosts.count,
+        requestsBeforeResetQuery + 1,
+        "the inline reset-card count still triggers a read-only query"
+    )
+}
+
+private func testRelativeResetFormatting() {
+    let reference = Date(timeIntervalSince1970: 1_800_000_000)
+    expectEqual(
+        Format.relativeReset(
+            reference.addingTimeInterval(6 * 86_400 + 14 * 3_600 + 59 * 60),
+            reference: reference
+        ),
+        "6 天 14 小时后重置",
+        "days and hours are spelled out"
+    )
+    expectEqual(
+        Format.relativeReset(reference.addingTimeInterval(6 * 86_400), reference: reference),
+        "6 天后重置",
+        "a whole-day countdown omits zero hours"
+    )
+    expectEqual(
+        Format.relativeReset(reference.addingTimeInterval(2 * 3_600 + 15 * 60), reference: reference),
+        "2 小时后重置",
+        "an hour-scale countdown is rounded down to hours"
+    )
+    expectEqual(
+        Format.relativeReset(reference.addingTimeInterval(45 * 60), reference: reference),
+        "45 分钟后重置",
+        "a minute-scale countdown uses minutes"
+    )
+    expectEqual(
+        Format.relativeReset(reference.addingTimeInterval(30), reference: reference),
+        "即将重置",
+        "less than a minute is imminent"
+    )
+    expectEqual(
+        Format.relativeReset(reference.addingTimeInterval(-1), reference: reference),
+        "已重置",
+        "a past reset time is shown as reset"
+    )
+    expectEqual(
+        Format.relativeReset(nil, reference: reference),
+        "重置时间未知",
+        "a missing reset time keeps a fallback"
+    )
 }
 
 @MainActor
@@ -483,6 +538,7 @@ struct DisplayTests {
     static func main() async {
         _ = NSApplication.shared
         do {
+            testRelativeResetFormatting()
             try await testProviderGating()
             try await testSettingsSwitches()
             try await testCardValueLayout()

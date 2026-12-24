@@ -62,7 +62,7 @@ struct UIHarness {
             to: output.appendingPathComponent("popover-dark.png")
         )
 
-        guard let resetButton = button(in: popover.view, titledPrefix: "查询重置卡") else {
+        guard let resetButton = button(in: popover.view, accessibilityLabel: "查询重置卡") else {
             throw HarnessError("查询重置卡 button not found")
         }
         resetButton.performClick(nil)

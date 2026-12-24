@@ -336,7 +336,6 @@ final class PopoverViewController: NSViewController {
                 name: "DeepSeek",
                 valueColumn: rightValueColumn(amount, unit: currency, note: unavailable),
                 meta: subline("账户余额", symbol: "wallet.bifold", palette: palette),
-                titleAccessory: nil,
                 errors: provider.error.map { [$0] } ?? [],
                 fraction: snapshot
                     .progressFraction(totalQuota: state.deepseekTotalQuota)
@@ -366,7 +365,6 @@ final class PopoverViewController: NSViewController {
                 name: "MiniMax",
                 valueColumn: weeklyValueColumn(weekly, palette: palette),
                 meta: resetDateLabel(weekly.resetAt, palette: palette),
-                titleAccessory: nil,
                 errors: provider.error.map { [$0] } ?? [],
                 fraction: meterFraction(weekly)
             )
@@ -377,24 +375,8 @@ final class PopoverViewController: NSViewController {
 
     private func sub2APICard(_ state: PopoverSnapshot) -> NSView {
         let provider = state.sub2api
-        let reset = state.resetCredits
         let palette = state.sub2apiCodexStyle ? Theme.codex : Theme.sub2API
         let providerTitle = state.sub2apiCodexStyle ? "OpenAI" : "Sub2API"
-
-        let countText = reset.info?.availableCount.map(String.init) ?? "—"
-        let resetTitle = reset.isLoading ? "查询中…" : "查询重置卡 · \(countText)"
-        let resetEnabled = state.hasSub2APIKey
-            && !reset.isLoading
-            && !provider.isLoading
-        let resetButton = ChipButton.text(
-            resetTitle,
-            symbol: "creditcard",
-            tooltip: resetButtonTooltip(state),
-            enabled: resetEnabled,
-            target: self,
-            action: #selector(resetCreditsPressed)
-        )
-        resetButton.tint = palette.accentText
 
         if let weekly = provider.value?.weekly {
             var errors: [String] = []
@@ -404,21 +386,71 @@ final class PopoverViewController: NSViewController {
                 parts: CardParts(
                     name: providerTitle,
                     valueColumn: weeklyValueColumn(weekly, palette: palette),
-                    meta: resetDateLabel(weekly.resetAt, palette: palette),
-                    titleAccessory: resetButton,
+                    meta: sub2APIMeta(resetAt: weekly.resetAt, state: state, palette: palette),
                     errors: errors,
                     fraction: meterFraction(weekly)
                 )
             )
         }
 
+        let showResetContext = state.hasSub2APIKey
+            || state.resetCredits.info != nil
+            || state.resetCredits.error != nil
+            || state.resetCredits.isLoading
         return statusCard(
             name: providerTitle,
             palette: palette,
             isLoading: provider.isLoading,
             error: provider.error,
-            titleAccessory: resetButton
+            meta: showResetContext
+                ? sub2APIMeta(resetAt: nil, state: state, palette: palette)
+                : nil
         )
+    }
+
+    private func sub2APIMeta(
+        resetAt: Date?,
+        state: PopoverSnapshot,
+        palette: Theme.Palette
+    ) -> NSView {
+        let time = resetDateLabel(resetAt, palette: palette)
+        let separator = UI.label("-", size: 11, color: .tertiaryLabelColor)
+        let count = resetCreditsButton(state, palette: palette)
+        return UI.hstack([time, separator, count], spacing: 5)
+    }
+
+    private func resetCreditsButton(
+        _ state: PopoverSnapshot,
+        palette: Theme.Palette
+    ) -> NSButton {
+        let reset = state.resetCredits
+        let title: String
+        if reset.isLoading {
+            title = "查询中…"
+        } else if let count = reset.info?.availableCount {
+            title = "\(count) 张重置卡"
+        } else {
+            title = "— 张重置卡"
+        }
+        let font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        let button = NSButton(title: title, target: self, action: #selector(resetCreditsPressed))
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.isBordered = false
+        button.alignment = .left
+        button.font = font
+        button.attributedTitle = NSAttributedString(
+            string: title,
+            attributes: [.font: font, .foregroundColor: palette.accentText]
+        )
+        let enabled = state.hasSub2APIKey && !reset.isLoading && !state.sub2api.isLoading
+        button.isEnabled = enabled
+        button.alphaValue = enabled ? 1 : 0.55
+        button.toolTip = resetButtonTooltip(state)
+        button.setAccessibilityLabel("查询重置卡")
+        button.setAccessibilityHelp(resetButtonTooltip(state))
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return button
     }
 
     private func resetButtonTooltip(_ state: PopoverSnapshot) -> String {
@@ -445,17 +477,16 @@ final class PopoverViewController: NSViewController {
         let valueColumn: NSView
         /// Footnote with a leading icon: reset time or balance label.
         let meta: NSView
-        /// Control placed immediately to the right of the provider name.
-        let titleAccessory: NSView?
         let errors: [String]
         let fraction: CGFloat?
     }
 
     private func makeCard(palette: Theme.Palette, parts: CardParts) -> NSView {
-        var titleViews: [NSView] = [providerName(parts.name)]
-        if let accessory = parts.titleAccessory { titleViews.append(accessory) }
-        let titleRow = UI.hstack(titleViews, spacing: 8)
-        let leftColumn = UI.vstack([titleRow, parts.meta], spacing: 3, alignment: .leading)
+        let leftColumn = UI.vstack(
+            [providerName(parts.name), parts.meta],
+            spacing: 3,
+            alignment: .leading
+        )
         let mainRow = UI.hstack(
             [leftColumn, UI.spacer(), parts.valueColumn],
             spacing: 8,
@@ -527,7 +558,7 @@ final class PopoverViewController: NSViewController {
     }
 
     private func resetDateLabel(_ resetAt: Date?, palette: Theme.Palette) -> NSView {
-        let text = resetAt.map { "\(Format.resetDate($0)) 重置" } ?? "重置时间未知"
+        let text = Format.relativeReset(resetAt)
         let label = UI.label(
             text,
             size: 11,
@@ -535,7 +566,7 @@ final class PopoverViewController: NSViewController {
         )
         label.toolTip = resetAt == nil
             ? nil
-            : "重置时间按本机时区显示"
+            : "具体重置时间：\(Format.resetDate(resetAt!))（按本机时区）"
         return UI.hstack(
             [UI.symbol("clock", color: palette.accentText), label],
             spacing: 5
@@ -564,12 +595,12 @@ final class PopoverViewController: NSViewController {
         palette: Theme.Palette,
         isLoading: Bool,
         error: String?,
-        titleAccessory: NSView? = nil
+        meta: NSView? = nil
     ) -> NSView {
-        var titleViews: [NSView] = [providerName(name)]
-        if let titleAccessory { titleViews.append(titleAccessory) }
-        titleViews.append(UI.spacer())
-        var rows: [NSView] = [UI.hstack(titleViews, spacing: 8)]
+        var rows: [NSView] = [UI.hstack([providerName(name), UI.spacer()], spacing: 8)]
+        if let meta {
+            rows.append(UI.hstack([meta, UI.spacer()], spacing: 0))
+        }
         if isLoading {
             rows.append(loadingLabel())
         } else if let error {

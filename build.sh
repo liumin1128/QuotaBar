@@ -44,6 +44,8 @@ swiftc \
 
 strip -x "$APP/Contents/MacOS/$EXECUTABLE" 2>/dev/null || true
 cp Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+cp Resources/*.svg "$APP/Contents/Resources/"
 chmod 755 "$APP/Contents/MacOS/$EXECUTABLE"
 
 echo "==> Ad-hoc sign"

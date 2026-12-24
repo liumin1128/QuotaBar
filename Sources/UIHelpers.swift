@@ -2,31 +2,137 @@ import AppKit
 
 enum Theme {
     static let width: CGFloat = 300
-    static let outerPadding: CGFloat = 8
-    static let tileRadius: CGFloat = 12
-    static let tileInsets = NSEdgeInsets(top: 7, left: 10, bottom: 7, right: 10)
+    static let outerPadding: CGFloat = 9
+    static let tileSpacing: CGFloat = 7
+    static let tileRadius: CGFloat = 14
+    static let tileInsets = NSEdgeInsets(top: 7, left: 10, bottom: 7, right: 11)
+    static let meterHeight: CGFloat = 3
+    static let logoSide: CGFloat = 30
+    static let lowQuotaThreshold: Double = 20
 
-    static let deepSeek = adaptive(
-        light: NSColor(srgbRed: 0.23, green: 0.35, blue: 0.86, alpha: 1),
-        dark: NSColor(srgbRed: 0.48, green: 0.59, blue: 1.00, alpha: 1)
+    /// One provider's card identity: its logo plus the brand colours the card
+    /// wash, glow, meter and captions are built from.
+    struct Palette {
+        let logo: String
+        let fillTop: NSColor
+        let fillBottom: NSColor
+        /// Saturated brand colour for the meter and the glow.
+        let accent: NSColor
+        /// Brand colour darkened enough to stay legible as small text on the card.
+        let accentText: NSColor
+    }
+
+    static let deepSeek = Palette(
+        logo: "deepseek",
+        fillTop: adaptive(light: rgb(0xE4, 0xE9, 0xFF), dark: rgb(0x27, 0x2D, 0x54)),
+        fillBottom: adaptive(light: rgb(0xCE, 0xD7, 0xFC), dark: rgb(0x1E, 0x23, 0x43)),
+        accent: adaptive(light: rgb(0x4D, 0x6B, 0xFE), dark: rgb(0x7C, 0x93, 0xFF)),
+        accentText: adaptive(light: rgb(0x34, 0x51, 0xE0), dark: rgb(0xA9, 0xB8, 0xFF))
     )
-    static let miniMax = adaptive(
-        light: NSColor(srgbRed: 0.77, green: 0.24, blue: 0.08, alpha: 1),
-        dark: NSColor(srgbRed: 1.00, green: 0.47, blue: 0.31, alpha: 1)
+    static let miniMax = Palette(
+        logo: "minimax",
+        fillTop: adaptive(light: rgb(0xFD, 0xE7, 0xEC), dark: rgb(0x41, 0x22, 0x2C)),
+        fillBottom: adaptive(light: rgb(0xF8, 0xD5, 0xDD), dark: rgb(0x33, 0x1A, 0x23)),
+        accent: adaptive(light: rgb(0xE7, 0x35, 0x62), dark: rgb(0xFF, 0x6B, 0x8A)),
+        accentText: adaptive(light: rgb(0xC2, 0x1F, 0x4E), dark: rgb(0xFF, 0x9D, 0xB1))
     )
-    static let sub2API = adaptive(
-        light: NSColor(srgbRed: 0.40, green: 0.25, blue: 0.82, alpha: 1),
-        dark: NSColor(srgbRed: 0.66, green: 0.55, blue: 0.98, alpha: 1)
+    static let sub2API = Palette(
+        logo: "sub2api",
+        fillTop: adaptive(light: rgb(0xE1, 0xF7, 0xFA), dark: rgb(0x17, 0x33, 0x3E)),
+        fillBottom: adaptive(light: rgb(0xC9, 0xEE, 0xF5), dark: rgb(0x11, 0x28, 0x31)),
+        accent: adaptive(light: rgb(0x14, 0xB4, 0xD6), dark: rgb(0x39, 0xD9, 0xE7)),
+        accentText: adaptive(light: rgb(0x0A, 0x84, 0xA3), dark: rgb(0x7B, 0xE8, 0xF3))
+    )
+
+    static let cardBorder = adaptive(
+        light: NSColor.white.withAlphaComponent(0.78),
+        dark: NSColor.white.withAlphaComponent(0.13)
+    )
+    static let glowStrength = adaptive(
+        light: NSColor.white.withAlphaComponent(0.30),
+        dark: NSColor.white.withAlphaComponent(0.24)
+    )
+    static let watermarkAlpha = adaptive(
+        light: NSColor.white.withAlphaComponent(0.07),
+        dark: NSColor.white.withAlphaComponent(0.14)
+    )
+    static let logoTileFill = adaptive(
+        light: NSColor.white.withAlphaComponent(0.96),
+        dark: NSColor.white.withAlphaComponent(0.97)
+    )
+    static let chipFill = adaptive(
+        light: NSColor.white.withAlphaComponent(0.55),
+        dark: NSColor.white.withAlphaComponent(0.10)
+    )
+    static let chipFillHover = adaptive(
+        light: NSColor.white.withAlphaComponent(0.86),
+        dark: NSColor.white.withAlphaComponent(0.20)
+    )
+    static let chipBorder = adaptive(
+        light: NSColor.black.withAlphaComponent(0.10),
+        dark: NSColor.white.withAlphaComponent(0.16)
     )
     static let warning = adaptive(
-        light: NSColor(srgbRed: 0.66, green: 0.28, blue: 0.02, alpha: 1),
+        light: rgb(0xB4, 0x47, 0x05),
         dark: .systemOrange
     )
+
+    private static func rgb(_ r: Int, _ g: Int, _ b: Int, _ alpha: CGFloat = 1) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat(r) / 255,
+            green: CGFloat(g) / 255,
+            blue: CGFloat(b) / 255,
+            alpha: alpha
+        )
+    }
 
     private static func adaptive(light: NSColor, dark: NSColor) -> NSColor {
         NSColor(name: nil) { appearance in
             appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
         }
+    }
+}
+
+/// Provider logos shipped as SVG in Resources and drawn as vectors by AppKit.
+enum Logo {
+    static func image(_ name: String) -> NSImage? {
+        for url in candidateURLs(name) {
+            if let data = try? Data(contentsOf: url), let image = NSImage(data: data) {
+                return image
+            }
+        }
+        return nil
+    }
+
+    private static func candidateURLs(_ name: String) -> [URL] {
+        var urls: [URL] = []
+        if let bundled = Bundle.main.url(forResource: name, withExtension: "svg") {
+            urls.append(bundled)
+        }
+        // Previews and harnesses run as plain binaries next to the repo.
+        var directories: [URL] = []
+        if let executable = Bundle.main.executableURL?.deletingLastPathComponent() {
+            directories.append(executable)
+            directories.append(executable.deletingLastPathComponent())
+        }
+        directories.append(URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
+        for directory in directories {
+            urls.append(
+                directory
+                    .appendingPathComponent("Resources")
+                    .appendingPathComponent("\(name).svg")
+            )
+        }
+        return urls
+    }
+}
+
+enum Fonts {
+    /// Rounded, monospaced-digit face for the headline numbers.
+    static func number(_ size: CGFloat, weight: NSFont.Weight = .bold) -> NSFont {
+        let base = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
+        guard let descriptor = base.fontDescriptor.withDesign(.rounded) else { return base }
+        return NSFont(descriptor: descriptor, size: size) ?? base
     }
 }
 
@@ -148,8 +254,44 @@ enum UI {
         return label
     }
 
-    static func errorLabel(_ text: String, size: CGFloat = 9.2) -> NSTextField {
+    /// Headline value: rounded bold numerals that stay stable while refreshing.
+    static func valueLabel(_ text: String, size: CGFloat = 20) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = Fonts.number(size)
+        label.textColor = .labelColor
+        label.isSelectable = false
+        label.isEditable = false
+        label.isBordered = false
+        label.drawsBackground = false
+        label.maximumNumberOfLines = 1
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        return label
+    }
+
+    static func errorLabel(_ text: String, size: CGFloat = 9.5) -> NSTextField {
         label(text, size: size, color: Theme.warning, wraps: true)
+    }
+
+    /// Small SF Symbol used as a leading decoration, tinted by the caller.
+    static func symbol(
+        _ name: String,
+        pointSize: CGFloat = 9,
+        color: NSColor = .secondaryLabelColor
+    ) -> NSImageView {
+        let view = NSImageView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.image = (NSImage(systemSymbolName: name, accessibilityDescription: nil) ?? NSImage())
+            .withSymbolConfiguration(
+                NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
+            )
+        view.contentTintColor = color
+        view.imageScaling = .scaleProportionallyDown
+        view.setContentHuggingPriority(.required, for: .horizontal)
+        view.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return view
     }
 
     static func hstack(
@@ -233,55 +375,310 @@ final class HairlineView: NSView {
     }
 }
 
-/// A native NSGlassEffectView wrapping one borderless control.
-final class GlassButton: NSGlassEffectView {
-    let button: NSButton
+/// A small coloured disc, used for the header status light.
+final class DotView: NSView {
+    private let color: NSColor
 
-    private init(button: NSButton, size: NSSize, showsSpinner: Bool) {
-        self.button = button
+    init(color: NSColor, diameter: CGFloat = 7) {
+        self.color = color
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        style = .regular
-        cornerRadius = size.height / 2
-        if #available(macOS 27.0, *) {
-            effectIsInteractive = true
-        }
-
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-        contentView = container
-
-        button.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(button)
+        wantsLayer = true
+        layer?.cornerRadius = diameter / 2
         NSLayoutConstraint.activate([
-            button.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            button.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            button.topAnchor.constraint(equalTo: container.topAnchor),
-            button.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            widthAnchor.constraint(equalToConstant: size.width),
-            heightAnchor.constraint(equalToConstant: size.height),
+            widthAnchor.constraint(equalToConstant: diameter),
+            heightAnchor.constraint(equalToConstant: diameter),
         ])
-
-        if showsSpinner {
-            let spinner = NSProgressIndicator()
-            spinner.translatesAutoresizingMaskIntoConstraints = false
-            spinner.style = .spinning
-            spinner.controlSize = .small
-            spinner.isIndeterminate = true
-            spinner.isDisplayedWhenStopped = false
-            container.addSubview(spinner)
-            NSLayoutConstraint.activate([
-                spinner.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-                spinner.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-                spinner.widthAnchor.constraint(equalToConstant: 12),
-                spinner.heightAnchor.constraint(equalToConstant: 12),
-            ])
-            spinner.startAnimation(nil)
-        }
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layout() {
+        super.layout()
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = color.cgColor
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
+    }
+}
+
+/// The provider's logo on a white rounded tile, ringed with the brand colour.
+final class LogoTileView: NSView {
+    private let palette: Theme.Palette
+    private let imageView = NSImageView()
+
+    init(
+        palette: Theme.Palette,
+        accessibilityLabel: String,
+        side: CGFloat = Theme.logoSide
+    ) {
+        self.palette = palette
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+
+        layer?.cornerRadius = side * 0.29
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 1
+        layer?.shadowColor = NSColor.black.cgColor
+        layer?.shadowOpacity = 0.14
+        layer?.shadowRadius = 3
+        layer?.shadowOffset = CGSize(width: 0, height: -1)
+
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        imageView.image = Logo.image(palette.logo)
+        imageView.imageScaling = .scaleProportionallyDown
+        imageView.setAccessibilityLabel(accessibilityLabel)
+        addSubview(imageView)
+
+        let inset = side * 0.2
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: side),
+            heightAnchor.constraint(equalToConstant: side),
+            imageView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
+            imageView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
+            imageView.topAnchor.constraint(equalTo: topAnchor, constant: inset),
+            imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset),
+        ])
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layout() {
+        super.layout()
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = Theme.logoTileFill.cgColor
+            layer?.borderColor = palette.accent.withAlphaComponent(0.28).cgColor
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
+    }
+}
+
+/// One provider card: a brand wash with a hairline edge, a glow behind the
+/// logo, a faint logo watermark, and an optional full-bleed quota meter.
+final class CardView: NSView {
+    private let palette: Theme.Palette
+    private let fraction: CGFloat?
+    private let washLayer = CAGradientLayer()
+    private let glowLayer = CAGradientLayer()
+    private let trackLayer = CALayer()
+    private let fillLayer = CAGradientLayer()
+    private let watermark = NSImageView()
+
+    init(
+        palette: Theme.Palette,
+        fraction: CGFloat? = nil,
+        insets: NSEdgeInsets,
+        content: NSView
+    ) {
+        self.palette = palette
+        self.fraction = fraction
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+
+        layer?.cornerRadius = Theme.tileRadius
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+        layer?.borderWidth = 1
+        layer?.addSublayer(washLayer)
+        layer?.addSublayer(glowLayer)
+        glowLayer.type = .radial
+        if fraction != nil {
+            trackLayer.cornerRadius = Theme.meterHeight / 2
+            fillLayer.cornerRadius = Theme.meterHeight / 2
+            layer?.addSublayer(trackLayer)
+            layer?.addSublayer(fillLayer)
+        }
+
+        watermark.translatesAutoresizingMaskIntoConstraints = false
+        watermark.image = Logo.image(palette.logo)
+        watermark.imageScaling = .scaleProportionallyDown
+        addSubview(watermark)
+
+        // Inset by constraint: NSStackView.edgeInsets loses to the row width
+        // constraints that keep every row as wide as the stack.
+        addSubview(content)
+        let constraints: [NSLayoutConstraint] = [
+            // The watermark bleeds off the bottom-left corner behind the logo
+            // tile, so it reads as texture and never sits under the numbers.
+            watermark.widthAnchor.constraint(equalToConstant: 100),
+            watermark.heightAnchor.constraint(equalToConstant: 100),
+            watermark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -26),
+            watermark.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 26),
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
+        ]
+        NSLayoutConstraint.activate(constraints)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        washLayer.frame = bounds
+        glowLayer.frame = bounds
+        if let fraction {
+            let height = Theme.meterHeight
+            trackLayer.frame = CGRect(x: 0, y: 0, width: bounds.width, height: height)
+            fillLayer.frame = CGRect(
+                x: 0,
+                y: 0,
+                width: max(height, bounds.width * fraction),
+                height: height
+            )
+        }
+        CATransaction.commit()
+        applyColors()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
+        needsDisplay = true
+    }
+
+    private func applyColors() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.borderColor = Theme.cardBorder.cgColor
+            washLayer.colors = [palette.fillTop.cgColor, palette.fillBottom.cgColor]
+            washLayer.startPoint = CGPoint(x: 0.5, y: 1)
+            washLayer.endPoint = CGPoint(x: 0.5, y: 0)
+
+            let glow = palette.accent.withAlphaComponent(Theme.glowStrength.alphaComponent)
+            glowLayer.colors = [glow.cgColor, palette.accent.withAlphaComponent(0).cgColor]
+            glowLayer.startPoint = CGPoint(x: 0.10, y: 0.92)
+            glowLayer.endPoint = CGPoint(x: 0.62, y: 0.05)
+
+            watermark.alphaValue = Theme.watermarkAlpha.alphaComponent
+
+            let accent = isLow ? Theme.warning : palette.accent
+            trackLayer.backgroundColor = accent.withAlphaComponent(0.18).cgColor
+            fillLayer.colors = [accent.cgColor, accent.blended(withFraction: 0.22, of: .white)!.cgColor]
+            fillLayer.startPoint = CGPoint(x: 0, y: 0.5)
+            fillLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        }
+    }
+
+    private var isLow: Bool {
+        guard let fraction else { return false }
+        return Double(fraction) * 100 <= Theme.lowQuotaThreshold
+    }
+}
+
+/// A pill-shaped control: circular for icons, padded for text. Hover lightens
+/// the fill; the borderless NSButton inside keeps target/action wiring.
+final class ChipButton: NSView {
+    let button: NSButton
+
+    /// Optional brand colour for the border and the leading symbol.
+    var tint: NSColor? {
+        didSet { applyColors() }
+    }
+
+    private var hovering = false
+    private var tracking: NSTrackingArea?
+
+    private init(button: NSButton, diameter: CGFloat?, height: CGFloat) {
+        self.button = button
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+
+        let resolvedHeight = diameter ?? height
+        layer?.cornerRadius = resolvedHeight / 2
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 1
+        layer?.masksToBounds = true
+
+        addSubview(button)
+        var constraints = [
+            button.topAnchor.constraint(equalTo: topAnchor),
+            button.bottomAnchor.constraint(equalTo: bottomAnchor),
+            heightAnchor.constraint(equalToConstant: resolvedHeight),
+        ]
+        if let diameter {
+            constraints.append(widthAnchor.constraint(equalToConstant: diameter))
+            constraints.append(button.leadingAnchor.constraint(equalTo: leadingAnchor))
+            constraints.append(button.trailingAnchor.constraint(equalTo: trailingAnchor))
+        } else {
+            constraints.append(button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8))
+            constraints.append(button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8))
+            setContentHuggingPriority(.required, for: .horizontal)
+            setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        NSLayoutConstraint.activate(constraints)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking {
+            removeTrackingArea(tracking)
+        }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        hovering = true
+        applyColors()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        hovering = false
+        applyColors()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyColors()
+    }
+
+    override func layout() {
+        super.layout()
+        applyColors()
+    }
+
+    private func applyColors() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = (hovering ? Theme.chipFillHover : Theme.chipFill).cgColor
+            layer?.borderColor = (tint?.withAlphaComponent(0.38) ?? Theme.chipBorder).cgColor
+            button.contentTintColor = tint ?? .labelColor
+        }
     }
 
     static func icon(
@@ -291,12 +688,13 @@ final class GlassButton: NSGlassEffectView {
         loading: Bool = false,
         target: AnyObject,
         action: Selector
-    ) -> GlassButton {
+    ) -> ChipButton {
         let image = (NSImage(systemSymbolName: symbol, accessibilityDescription: tooltip) ?? NSImage())
             .withSymbolConfiguration(
                 NSImage.SymbolConfiguration(pointSize: 11.5, weight: .medium)
             ) ?? NSImage()
         let button = NSButton(image: image, target: target, action: action)
+        button.translatesAutoresizingMaskIntoConstraints = false
         button.isBordered = false
         button.imagePosition = .imageOnly
         button.contentTintColor = .labelColor
@@ -304,42 +702,60 @@ final class GlassButton: NSGlassEffectView {
         button.setAccessibilityLabel(accessibilityLabel ?? tooltip)
         button.isEnabled = !loading
         button.isHidden = loading
-        return GlassButton(
-            button: button,
-            size: NSSize(width: 24, height: 22),
-            showsSpinner: loading
-        )
+
+        let chip = ChipButton(button: button, diameter: 26, height: 26)
+        if loading {
+            let spinner = NSProgressIndicator()
+            spinner.translatesAutoresizingMaskIntoConstraints = false
+            spinner.style = .spinning
+            spinner.controlSize = .small
+            spinner.isIndeterminate = true
+            spinner.isDisplayedWhenStopped = false
+            chip.addSubview(spinner)
+            NSLayoutConstraint.activate([
+                spinner.centerXAnchor.constraint(equalTo: chip.centerXAnchor),
+                spinner.centerYAnchor.constraint(equalTo: chip.centerYAnchor),
+                spinner.widthAnchor.constraint(equalToConstant: 12),
+                spinner.heightAnchor.constraint(equalToConstant: 12),
+            ])
+            spinner.startAnimation(nil)
+        }
+        return chip
     }
 
     static func text(
         _ title: String,
+        symbol: String? = nil,
         tooltip: String,
         enabled: Bool,
         target: AnyObject,
         action: Selector
-    ) -> GlassButton {
-        let font = NSFont.systemFont(ofSize: 9.2, weight: .medium)
-        let attributed = NSAttributedString(
-            string: title,
-            attributes: [
-                .font: font,
-                .foregroundColor: NSColor.labelColor,
-            ]
-        )
+    ) -> ChipButton {
+        let font = NSFont.systemFont(ofSize: 9, weight: .medium)
         let button = NSButton(title: title, target: target, action: action)
+        button.translatesAutoresizingMaskIntoConstraints = false
         button.isBordered = false
         button.alignment = .center
-        button.attributedTitle = attributed
+        button.attributedTitle = NSAttributedString(
+            string: title,
+            attributes: [.font: font, .foregroundColor: NSColor.labelColor]
+        )
+        if let symbol,
+           let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(
+                NSImage.SymbolConfiguration(pointSize: 9.5, weight: .medium)
+            ) {
+            button.image = image
+            button.imagePosition = .imageLeading
+            button.imageHugsTitle = true
+        }
         button.isEnabled = enabled
-        button.alphaValue = enabled ? 1 : 0.55
         button.toolTip = tooltip
         button.setAccessibilityLabel(title)
         button.setAccessibilityHelp(tooltip)
-        let width = max(48, ceil(attributed.size().width) + 14)
-        return GlassButton(
-            button: button,
-            size: NSSize(width: width, height: 18),
-            showsSpinner: false
-        )
+
+        let chip = ChipButton(button: button, diameter: nil, height: 20)
+        chip.alphaValue = enabled ? 1 : 0.5
+        return chip
     }
 }

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var refreshMenuItem: NSMenuItem?
     private var store: QuotaStore!
     private var statusItem: NSStatusItem!
+    private var statusBarIcon: NSImage?
     private var popoverController: PopoverViewController!
     private var settingsController: SettingsWindowController?
     private var refreshTimer: Timer?
@@ -78,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
         ) ?? baseImage
         image.isTemplate = true
+        statusBarIcon = image
         button.image = image
         button.imagePosition = .imageLeading
         button.imageHugsTitle = true
@@ -243,33 +245,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func updateStatusItem() {
         guard let button = statusItem.button else { return }
-        button.title = statusTitle()
-    }
-
-    private func statusTitle() -> String {
-        var parts: [String] = []
-        if let snapshot = store.deepseek.value,
-           let primary = snapshot.balances.first(where: { $0.currency == "CNY" })
-            ?? snapshot.balances.first {
-            parts.append(Format.balanceAmount(primary.total, currency: primary.currency))
+        switch store.config.statusBarMode {
+        case .numbers:
+            button.image = statusBarIcon
+            button.imagePosition = .imageLeading
+            button.title = store.statusBarTitle()
+            button.setAccessibilityHelp("点击查看各平台额度；右键打开菜单")
+        case .rings:
+            let rings = StatusBarRings.currentRings(for: store)
+            if rings.contains(where: { $0 != nil }) {
+                button.image = StatusBarRings.image(rings: rings)
+                button.imagePosition = .imageOnly
+                button.title = ""
+                button.setAccessibilityHelp(
+                    "同心圆环显示各供应商额度：由内到外依次为 DeepSeek、MiniMax、Sub2API；点击打开面板，右键打开菜单"
+                )
+            } else {
+                button.image = statusBarIcon
+                button.imagePosition = .imageLeading
+                button.title = ""
+                button.setAccessibilityHelp("点击打开面板；右键打开菜单")
+            }
+        case .iconOnly:
+            button.image = statusBarIcon
+            button.imagePosition = .imageLeading
+            button.title = ""
+            button.setAccessibilityHelp("点击打开面板；右键打开菜单")
         }
-        if let weekly = store.minimax.value {
-            parts.append(Format.percent(weekly.remainingPercent))
-        }
-        if let quota = store.sub2api.value {
-            parts.append(Format.percent(quota.weekly.remainingPercent))
-        }
-
-        if parts.isEmpty {
-            if store.anyLoading { return "" }
-            let errors = [
-                store.deepseek.error,
-                store.minimax.error,
-                store.sub2api.error,
-            ].compactMap { $0 }
-            return errors.isEmpty ? "" : "额度不可用"
-        }
-        return parts.joined(separator: "  ·  ")
     }
 
 }

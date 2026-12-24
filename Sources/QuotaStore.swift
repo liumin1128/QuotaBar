@@ -43,16 +43,20 @@ final class QuotaStore {
     }
 
     var anyLoading: Bool {
-        deepseek.isLoading || minimax.isLoading || sub2api.isLoading || resetCredits.isLoading
+        (config.showDeepSeek && deepseek.isLoading)
+            || (config.showMiniMax && minimax.isLoading)
+            || (config.showSub2API && (sub2api.isLoading || resetCredits.isLoading))
     }
 
     var latestSuccess: Date? {
-        [
-            deepseek.lastSuccess,
-            minimax.lastSuccess,
-            sub2api.lastSuccess,
-            resetCredits.lastSuccess,
-        ].compactMap { $0 }.max()
+        var dates: [Date] = []
+        if config.showDeepSeek, let date = deepseek.lastSuccess { dates.append(date) }
+        if config.showMiniMax, let date = minimax.lastSuccess { dates.append(date) }
+        if config.showSub2API {
+            if let date = sub2api.lastSuccess { dates.append(date) }
+            if let date = resetCredits.lastSuccess { dates.append(date) }
+        }
+        return dates.max()
     }
 
     var deepSeekKey: String? {
@@ -113,24 +117,25 @@ final class QuotaStore {
     }
 
     func refreshAll() {
-        refreshDeepSeek()
-        refreshMiniMax()
-        refreshSub2API()
+        if config.showDeepSeek { refreshDeepSeek() }
+        if config.showMiniMax { refreshMiniMax() }
+        if config.showSub2API { refreshSub2API() }
     }
 
     func refreshIfStale(maxAge: TimeInterval = 60) {
         guard !anyLoading else { return }
         let stamps = [
-            deepseek.lastAttempt,
-            minimax.lastAttempt,
-            sub2api.lastAttempt,
-            resetCredits.checkedAt,
+            config.showDeepSeek ? deepseek.lastAttempt : nil,
+            config.showMiniMax ? minimax.lastAttempt : nil,
+            config.showSub2API ? sub2api.lastAttempt : nil,
+            config.showSub2API ? resetCredits.checkedAt : nil,
         ].compactMap { $0 }
         if let latest = stamps.max(), Date().timeIntervalSince(latest) < maxAge { return }
         refreshAll()
     }
 
     func refreshDeepSeek() {
+        guard config.showDeepSeek else { return }
         guard tasks["deepseek"] == nil else { return }
         deepseek.lastAttempt = Date()
         guard let key = deepSeekKey else {
@@ -165,6 +170,7 @@ final class QuotaStore {
     }
 
     func refreshMiniMax() {
+        guard config.showMiniMax else { return }
         guard tasks["minimax"] == nil else { return }
         minimax.lastAttempt = Date()
         guard let key = miniMaxKey else {
@@ -199,6 +205,7 @@ final class QuotaStore {
     }
 
     func refreshSub2API() {
+        guard config.showSub2API else { return }
         guard tasks["sub2api"] == nil, !resetCredits.isLoading else { return }
         sub2api.lastAttempt = Date()
         guard let key = sub2APIKey else {
@@ -246,7 +253,8 @@ final class QuotaStore {
     /// Read-only: GET the same quota endpoint and refresh only the reset-card summary.
     /// The app never calls Sub2API's reset-quota endpoint, so this cannot consume a card.
     func queryResetCredits() {
-        guard tasks["resetCredits"] == nil,
+        guard config.showSub2API,
+              tasks["resetCredits"] == nil,
               tasks["sub2api"] == nil,
               !resetCredits.isLoading else { return }
         guard let key = sub2APIKey else {
@@ -294,6 +302,35 @@ final class QuotaStore {
     func cancelAll() {
         for task in tasks.values { task.cancel() }
         tasks.removeAll()
+    }
+
+    /// The numeric menu-bar mode only reflects providers the user has chosen
+    /// to see. Ring and icon-only modes leave the title empty.
+    func statusBarTitle() -> String {
+        guard config.statusBarMode == .numbers else { return "" }
+
+        var parts: [String] = []
+        if config.showDeepSeek,
+           let snapshot = deepseek.value,
+           let primary = snapshot.primaryBalance {
+            parts.append(Format.balanceAmount(primary.total, currency: primary.currency))
+        }
+        if config.showMiniMax, let weekly = minimax.value {
+            parts.append(Format.percent(weekly.remainingPercent))
+        }
+        if config.showSub2API, let quota = sub2api.value {
+            parts.append(Format.percent(quota.weekly.remainingPercent))
+        }
+
+        if parts.isEmpty {
+            if anyLoading { return "" }
+            var errors: [String] = []
+            if config.showDeepSeek, let error = deepseek.error { errors.append(error) }
+            if config.showMiniMax, let error = minimax.error { errors.append(error) }
+            if config.showSub2API, let error = sub2api.error { errors.append(error) }
+            return errors.isEmpty ? "" : "额度不可用"
+        }
+        return parts.joined(separator: "  ·  ")
     }
 
     private func effectiveKey(_ saved: String, environmentName: String) -> String? {

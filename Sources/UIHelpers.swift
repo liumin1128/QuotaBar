@@ -43,6 +43,15 @@ enum Theme {
         accent: adaptive(light: rgb(0x14, 0xB4, 0xD6), dark: rgb(0x39, 0xD9, 0xE7)),
         accentText: adaptive(light: rgb(0x0A, 0x84, 0xA3), dark: rgb(0x7B, 0xE8, 0xF3))
     )
+    /// Optional identity for a Sub2API account that forwards Codex quota.
+    /// The wash follows the lavender-to-blue Codex mark rather than Sub2API's cyan.
+    static let codex = Palette(
+        logo: "codex",
+        fillTop: adaptive(light: rgb(0xEA, 0xE8, 0xFF), dark: rgb(0x2B, 0x28, 0x52)),
+        fillBottom: adaptive(light: rgb(0xD5, 0xD9, 0xFF), dark: rgb(0x1D, 0x1C, 0x3D)),
+        accent: adaptive(light: rgb(0x50, 0x61, 0xF7), dark: rgb(0x93, 0x9F, 0xFF)),
+        accentText: adaptive(light: rgb(0x3A, 0x45, 0xD6), dark: rgb(0xBB, 0xC4, 0xFF))
+    )
 
     static let cardBorder = adaptive(
         light: NSColor.white.withAlphaComponent(0.78),
@@ -75,6 +84,14 @@ enum Theme {
     static let warning = adaptive(
         light: rgb(0xB4, 0x47, 0x05),
         dark: .systemOrange
+    )
+    static let settingsCardFill = adaptive(
+        light: NSColor.white.withAlphaComponent(0.66),
+        dark: NSColor.white.withAlphaComponent(0.055)
+    )
+    static let settingsCardBorder = adaptive(
+        light: NSColor.black.withAlphaComponent(0.07),
+        dark: NSColor.white.withAlphaComponent(0.10)
     )
 
     private static func rgb(_ r: Int, _ g: Int, _ b: Int, _ alpha: CGFloat = 1) -> NSColor {
@@ -194,10 +211,6 @@ enum Format {
             valueText = raw
         }
         return currencySymbol(currency) + valueText
-    }
-
-    static func balanceWithCode(_ balance: DeepSeekBalance) -> String {
-        "\(balance.currency) \(balanceAmount(balance.total, currency: balance.currency))"
     }
 
     static func percent(_ value: Double) -> String {
@@ -585,6 +598,49 @@ final class CardView: NSView {
     private var isLow: Bool {
         guard let fraction else { return false }
         return Double(fraction) * 100 <= Theme.lowQuotaThreshold
+    }
+}
+
+/// A quiet rounded surface for one group of settings. Unlike the popover's
+/// brand-tinted CardView this stays neutral so form fields remain the focus.
+final class SettingsCardView: NSView {
+    init(
+        content: NSView,
+        insets: NSEdgeInsets = NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
+    ) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+
+        layer?.cornerRadius = 12
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 1
+
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = Theme.settingsCardFill.cgColor
+            layer?.borderColor = Theme.settingsCardBorder.cgColor
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 }
 

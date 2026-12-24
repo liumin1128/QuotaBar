@@ -1,3 +1,4 @@
-build/
+build/*
+!build/额度条.app/
 .DS_Store
 *.xcuserstate

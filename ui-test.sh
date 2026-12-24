@@ -15,6 +15,7 @@ swiftc \
   Sources/QuotaAPI.swift \
   Sources/QuotaStore.swift \
   Sources/UIHelpers.swift \
+  Sources/StatusBarRings.swift \
   Sources/PopoverViewController.swift \
   Sources/SettingsWindowController.swift \
   Tests/UIHarness.swift \

@@ -20,6 +20,10 @@ struct Preview {
                 ("popover-low-dark", .lowQuota, .darkAqua),
                 ("popover-empty-light", .empty, .aqua),
                 ("popover-empty-dark", .empty, .darkAqua),
+                ("popover-codex-light", .codexStyle, .aqua),
+                ("popover-codex-dark", .codexStyle, .darkAqua),
+                ("popover-filtered-light", .filtered, .aqua),
+                ("popover-filtered-dark", .filtered, .darkAqua),
             ]
             for (name, snapshot, appearance) in cases {
                 let controller = PopoverViewController(snapshot: snapshot, actions: noopActions)
@@ -33,12 +37,127 @@ struct Preview {
                 )
                 print("\(name): \(Int(size.width))x\(Int(size.height))")
             }
+            try renderSettings(to: output)
+            try renderStatusRings(to: output)
             print("Previews: \(output.path)")
         } catch {
             fputs("preview failed: \(error)\n", stderr)
             exit(1)
         }
         exit(0)
+    }
+
+    @MainActor
+    private static func renderSettings(to output: URL) throws {
+        let directory = URL(fileURLWithPath: "/tmp", isDirectory: true)
+            .appendingPathComponent(
+                "quotabar-preview-\(UUID().uuidString.prefix(8))",
+                isDirectory: true
+            )
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let config = AppConfig(
+            deepseekAPIKey: "sk-preview-deepseek-key",
+            minimaxAPIKey: "sk-preview-minimax-key",
+            sub2apiAdminKey: "sk-preview-sub2api-key",
+            didPrompt: true
+        )
+        let configStore = ConfigFileStore(
+            url: directory.appendingPathComponent("config.json")
+        )
+        try configStore.save(config)
+        let store = QuotaStore(configStore: configStore, environment: [:])
+        let controller = SettingsWindowController(
+            store: store,
+            configFileDisplayPath: "~/.config/quotabar/config.json"
+        )
+        guard let settingsView = controller.window?.contentView else {
+            throw PreviewError("settings window has no content view")
+        }
+        let size = controller.window?.contentLayoutRect.size
+            ?? settingsView.bounds.size
+        if let scroll = settingsView as? NSScrollView,
+           let document = scroll.documentView {
+            print("settings document: \(Int(document.frame.width))x\(Int(document.frame.height))")
+        }
+        for (name, appearance) in [
+            ("settings-light", NSAppearance.Name.aqua),
+            ("settings-dark", .darkAqua),
+        ] {
+            try render(
+                settingsView,
+                contentSize: size,
+                appearance: appearance,
+                to: output.appendingPathComponent("\(name).png")
+            )
+        }
+        print("settings: \(Int(size.width))x\(Int(size.height))")
+    }
+
+    @MainActor
+    private static func renderStatusRings(to output: URL) throws {
+        let rings: [StatusRing?] = [
+            StatusRing(fraction: 17.95 / 100, color: Theme.deepSeek.accent),
+            StatusRing(fraction: 0.92, color: Theme.miniMax.accent),
+            StatusRing(fraction: 0.27, color: Theme.sub2API.accent),
+        ]
+        let size = NSSize(width: 380, height: 100)
+        let root = NSView(frame: NSRect(origin: .zero, size: size))
+
+        let ringView = NSImageView(image: StatusBarRings.image(rings: rings, size: 72))
+        ringView.translatesAutoresizingMaskIntoConstraints = false
+        ringView.imageScaling = .scaleProportionallyUpOrDown
+        ringView.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        ringView.heightAnchor.constraint(equalToConstant: 72).isActive = true
+
+        let title = UI.label("状态栏 · 同心圆环（放大示意）", size: 13.5, weight: .semibold)
+        let legend = UI.vstack(
+            [
+                title,
+                legendRow(color: Theme.deepSeek.accent, label: "内圈 DeepSeek", value: "¥17.95 / 100"),
+                legendRow(color: Theme.miniMax.accent, label: "中圈 MiniMax", value: "92% 剩余"),
+                legendRow(color: Theme.sub2API.accent, label: "外圈 Sub2API", value: "27% 剩余"),
+            ],
+            spacing: 3,
+            alignment: .leading
+        )
+        let body = UI.hstack([ringView, legend], spacing: 14, alignment: .centerY)
+        root.addSubview(body)
+        NSLayoutConstraint.activate([
+            body.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 22),
+            body.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -20),
+            body.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+        ])
+        root.layoutSubtreeIfNeeded()
+
+        for (name, appearance) in [
+            ("status-rings-light", NSAppearance.Name.aqua),
+            ("status-rings-dark", .darkAqua),
+        ] {
+            try render(
+                root,
+                contentSize: size,
+                appearance: appearance,
+                to: output.appendingPathComponent("\(name).png")
+            )
+        }
+        print("status-rings: \(Int(size.width))x\(Int(size.height))")
+    }
+
+    @MainActor
+    private static func legendRow(
+        color: NSColor,
+        label: String,
+        value: String
+    ) -> NSView {
+        UI.hstack(
+            [
+                DotView(color: color),
+                UI.label(label, size: 11, weight: .medium),
+                UI.label(value, size: 11, color: .secondaryLabelColor, monospacedDigits: true),
+            ],
+            spacing: 6
+        )
     }
 
     private static let noopActions = PopoverActions(
@@ -187,8 +306,6 @@ private extension PopoverSnapshot {
                 checkedAt: now,
                 lastSuccess: now
             ),
-            anyLoading: false,
-            latestSuccess: now,
             hasSub2APIKey: true
         )
     }
@@ -215,10 +332,21 @@ private extension PopoverSnapshot {
             minimax: ProviderState(error: "未配置 MiniMax API Key"),
             sub2api: ProviderState(error: "未配置 Sub2API API Key"),
             resetCredits: ResetCreditsState(),
-            anyLoading: false,
-            latestSuccess: nil,
             hasSub2APIKey: false
         )
+    }
+
+    static var codexStyle: PopoverSnapshot {
+        var snapshot = sample
+        snapshot.sub2apiCodexStyle = true
+        return snapshot
+    }
+
+    /// A likely setup: hide the unused provider and show Sub2API as Codex.
+    static var filtered: PopoverSnapshot {
+        var snapshot = codexStyle
+        snapshot.showMiniMax = false
+        return snapshot
     }
 
     private static var now: Date { Date() }

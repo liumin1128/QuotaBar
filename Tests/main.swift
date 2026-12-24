@@ -57,6 +57,7 @@ private func runTests() throws {
     try testSub2API()
     testURLBuilder()
     try testConfigStore()
+    try testDisplaySettings()
     testKeyFallback()
     print("\(checks - failures)/\(checks) checks passed")
     if failures > 0 { exit(1) }
@@ -76,6 +77,24 @@ private func testDeepSeek() throws {
     expectEqual(parsed.balances.count, 2)
     expectEqual(parsed.balances[1].currency, "CNY")
     expectEqual(parsed.balances[1].total, "17.98")
+    expectEqual(parsed.primaryBalance?.currency, "CNY", "CNY is the primary balance")
+    if let fraction = parsed.progressFraction(totalQuota: 100) {
+        expect(abs(fraction - 0.1798) < 0.0000001, "DeepSeek progress divides balance by total quota")
+    } else {
+        expect(false, "DeepSeek progress fraction should exist")
+    }
+    expect(parsed.progressFraction(totalQuota: 0) == nil, "zero total quota yields no progress")
+    let overQuota = DeepSeekSnapshot(
+        isAvailable: true,
+        balances: [DeepSeekBalance(currency: "CNY", total: "150")]
+    )
+    expectEqual(overQuota.progressFraction(totalQuota: 100), 1, "progress is capped at 100%")
+    let grouped = DeepSeekSnapshot(
+        isAvailable: true,
+        balances: [DeepSeekBalance(currency: "CNY", total: "1,234.50")]
+    )
+    expectEqual(grouped.progressFraction(totalQuota: 1000), 1, "oversized grouped total is capped")
+    expectEqual(grouped.primaryBalance?.numericTotal, 1234.5, "grouped balances parse as numbers")
 
     let unavailable = try QuotaParser.deepSeek(fixture("""
     {"is_available":false,"balance_infos":[{"currency":"cny","total_balance":"0.00"}]}
@@ -314,6 +333,63 @@ private func testKeyFallback() {
         ) == nil,
         "missing key"
     )
+}
+
+private func testDisplaySettings() throws {
+    // A config written before the display switches existed implicitly showed
+    // every provider and the status-bar numbers.
+    let legacy = try JSONDecoder().decode(AppConfig.self, from: fixture("""
+    {
+      "deepseekAPIKey": "ds",
+      "minimaxAPIKey": "mm",
+      "sub2apiAdminKey": "s2",
+      "sub2apiBaseURL": "https://example.test",
+      "sub2apiAccountID": 9,
+      "didPrompt": true
+    }
+    """))
+    expect(legacy.showDeepSeek, "legacy config shows DeepSeek")
+    expect(legacy.showMiniMax, "legacy config shows MiniMax")
+    expect(legacy.showSub2API, "legacy config shows Sub2API")
+    expect(!legacy.sub2apiCodexStyle, "legacy config keeps the Sub2API style")
+    expectEqual(legacy.statusBarMode, .numbers, "legacy config keeps numeric status bar mode")
+    expectEqual(legacy.deepseekTotalQuota, 100, "legacy config gets the default DeepSeek total")
+
+    // The previous boolean switch migrates to the equivalent mode.
+    let oldOff = try JSONDecoder().decode(
+        AppConfig.self,
+        from: fixture(#"{"showStatusBarQuota": false}"#)
+    )
+    expectEqual(oldOff.statusBarMode, .iconOnly, "legacy off switch becomes icon-only")
+    let oldOn = try JSONDecoder().decode(
+        AppConfig.self,
+        from: fixture(#"{"showStatusBarQuota": true}"#)
+    )
+    expectEqual(oldOn.statusBarMode, .numbers, "legacy on switch becomes numbers")
+
+    // Non-default values must survive a round trip.
+    let custom = AppConfig(
+        showDeepSeek: false,
+        showMiniMax: false,
+        showSub2API: true,
+        sub2apiCodexStyle: true,
+        statusBarMode: .rings,
+        deepseekTotalQuota: 250.5
+    )
+    let encoded = try JSONEncoder().encode(custom)
+    let decoded = try JSONDecoder().decode(AppConfig.self, from: encoded)
+    expectEqual(decoded, custom, "display settings round trip")
+    expect(!decoded.showDeepSeek, "showDeepSeek false persists")
+    expect(!decoded.showMiniMax, "showMiniMax false persists")
+    expect(decoded.showSub2API, "showSub2API true persists")
+    expect(decoded.sub2apiCodexStyle, "Codex style persists")
+    expectEqual(decoded.statusBarMode, .rings, "ring mode persists")
+    expectEqual(decoded.deepseekTotalQuota, 250.5, "DeepSeek total quota persists")
+    let zeroTotal = try JSONDecoder().decode(
+        AppConfig.self,
+        from: fixture(#"{"deepseekTotalQuota": 0}"#)
+    )
+    expectEqual(zeroTotal.deepseekTotalQuota, 100, "invalid saved total falls back to 100")
 }
 
 do {

@@ -7,26 +7,35 @@ struct PopoverSnapshot {
     var minimax: ProviderState<WeeklyQuota>
     var sub2api: ProviderState<Sub2APIQuota>
     var resetCredits: ResetCreditsState
-    var anyLoading: Bool
-    var latestSuccess: Date?
     var hasSub2APIKey: Bool
+    var showDeepSeek: Bool
+    var showMiniMax: Bool
+    var showSub2API: Bool
+    var sub2apiCodexStyle: Bool
+    var deepseekTotalQuota: Double
 
     init(
         deepseek: ProviderState<DeepSeekSnapshot>,
         minimax: ProviderState<WeeklyQuota>,
         sub2api: ProviderState<Sub2APIQuota>,
         resetCredits: ResetCreditsState,
-        anyLoading: Bool,
-        latestSuccess: Date?,
-        hasSub2APIKey: Bool
+        hasSub2APIKey: Bool,
+        showDeepSeek: Bool = true,
+        showMiniMax: Bool = true,
+        showSub2API: Bool = true,
+        sub2apiCodexStyle: Bool = false,
+        deepseekTotalQuota: Double = AppConfig.defaultDeepSeekTotalQuota
     ) {
         self.deepseek = deepseek
         self.minimax = minimax
         self.sub2api = sub2api
         self.resetCredits = resetCredits
-        self.anyLoading = anyLoading
-        self.latestSuccess = latestSuccess
         self.hasSub2APIKey = hasSub2APIKey
+        self.showDeepSeek = showDeepSeek
+        self.showMiniMax = showMiniMax
+        self.showSub2API = showSub2API
+        self.sub2apiCodexStyle = sub2apiCodexStyle
+        self.deepseekTotalQuota = deepseekTotalQuota
     }
 
     @MainActor
@@ -35,9 +44,29 @@ struct PopoverSnapshot {
         minimax = store.minimax
         sub2api = store.sub2api
         resetCredits = store.resetCredits
-        anyLoading = store.anyLoading
-        latestSuccess = store.latestSuccess
         hasSub2APIKey = store.sub2APIKey != nil
+        showDeepSeek = store.config.showDeepSeek
+        showMiniMax = store.config.showMiniMax
+        showSub2API = store.config.showSub2API
+        sub2apiCodexStyle = store.config.sub2apiCodexStyle
+        deepseekTotalQuota = store.config.deepseekTotalQuota
+    }
+
+    var anyLoading: Bool {
+        (showDeepSeek && deepseek.isLoading)
+            || (showMiniMax && minimax.isLoading)
+            || (showSub2API && (sub2api.isLoading || resetCredits.isLoading))
+    }
+
+    var latestSuccess: Date? {
+        var dates: [Date] = []
+        if showDeepSeek, let date = deepseek.lastSuccess { dates.append(date) }
+        if showMiniMax, let date = minimax.lastSuccess { dates.append(date) }
+        if showSub2API {
+            if let date = sub2api.lastSuccess { dates.append(date) }
+            if let date = resetCredits.lastSuccess { dates.append(date) }
+        }
+        return dates.max()
     }
 }
 
@@ -47,8 +76,6 @@ extension PopoverSnapshot {
         minimax: ProviderState<WeeklyQuota>(),
         sub2api: ProviderState<Sub2APIQuota>(),
         resetCredits: ResetCreditsState(),
-        anyLoading: false,
-        latestSuccess: nil,
         hasSub2APIKey: false
     )
 }
@@ -149,17 +176,18 @@ final class PopoverViewController: NSViewController {
         }
 
         let state = snapshot
+        let cards: [NSView] = [
+            state.showDeepSeek ? deepSeekCard(state) : nil,
+            state.showMiniMax ? miniMaxCard(state) : nil,
+            state.showSub2API ? sub2APICard(state) : nil,
+        ].compactMap { $0 }
+        let providers: NSView = cards.isEmpty
+            ? emptyProvidersView()
+            : UI.vstack(cards, spacing: Theme.tileSpacing)
         let stack = UI.vstack(
             [
                 headerRow(state),
-                UI.vstack(
-                    [
-                        deepSeekCard(state),
-                        miniMaxCard(state),
-                        sub2APICard(state),
-                    ],
-                    spacing: Theme.tileSpacing
-                ),
+                providers,
             ],
             spacing: Theme.tileSpacing
         )
@@ -217,24 +245,57 @@ final class PopoverViewController: NSViewController {
 
     private func statusColor(_ state: PopoverSnapshot) -> NSColor {
         if state.anyLoading { return .systemGray }
-        let errors = [state.deepseek.error, state.minimax.error, state.sub2api.error]
-            .compactMap { $0 }
-        let complete = state.deepseek.value != nil
-            && state.minimax.value != nil
-            && state.sub2api.value != nil
-        if !errors.isEmpty || !complete { return .systemOrange }
+        guard visibleProviderCount(state) > 0 else { return .systemGray }
+        if !displayedErrors(state).isEmpty || !allProvidersHaveValues(state) {
+            return .systemOrange
+        }
         return .systemGreen
     }
 
     private func statusTooltip(_ state: PopoverSnapshot) -> String {
+        let count = visibleProviderCount(state)
+        guard count > 0 else { return "未显示任何供应商" }
         if state.anyLoading { return "正在查询" }
-        let errors = [state.deepseek.error, state.minimax.error, state.sub2api.error]
-            .compactMap { $0 }
-        if let first = errors.first { return "有查询失败：\(first)" }
-        let complete = state.deepseek.value != nil
-            && state.minimax.value != nil
-            && state.sub2api.value != nil
-        return complete ? "三个平台均查询成功" : "尚有平台未配置"
+        if let first = displayedErrors(state).first { return "有查询失败：\(first)" }
+        return allProvidersHaveValues(state)
+            ? "显示的 \(count) 个平台均查询成功"
+            : "尚有平台未配置"
+    }
+
+    private func visibleProviderCount(_ state: PopoverSnapshot) -> Int {
+        [state.showDeepSeek, state.showMiniMax, state.showSub2API].filter { $0 }.count
+    }
+
+    private func displayedErrors(_ state: PopoverSnapshot) -> [String] {
+        var errors: [String] = []
+        if state.showDeepSeek, let error = state.deepseek.error { errors.append(error) }
+        if state.showMiniMax, let error = state.minimax.error { errors.append(error) }
+        if state.showSub2API, let error = state.sub2api.error { errors.append(error) }
+        return errors
+    }
+
+    private func allProvidersHaveValues(_ state: PopoverSnapshot) -> Bool {
+        if state.showDeepSeek && state.deepseek.value == nil { return false }
+        if state.showMiniMax && state.minimax.value == nil { return false }
+        if state.showSub2API && state.sub2api.value == nil { return false }
+        return true
+    }
+
+    private func emptyProvidersView() -> NSView {
+        let title = UI.label("没有显示的供应商", size: 13.5, weight: .semibold)
+        let hint = UI.label("在设置中打开开关即可显示", size: 11, color: .secondaryLabelColor)
+        let text = UI.vstack([title, hint], spacing: 3, alignment: .centerX)
+        let box = NSView()
+        box.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(text)
+        NSLayoutConstraint.activate([
+            text.centerXAnchor.constraint(equalTo: box.centerXAnchor),
+            text.topAnchor.constraint(equalTo: box.topAnchor, constant: 16),
+            text.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -16),
+            text.leadingAnchor.constraint(greaterThanOrEqualTo: box.leadingAnchor, constant: 12),
+            text.trailingAnchor.constraint(lessThanOrEqualTo: box.trailingAnchor, constant: -12),
+        ])
+        return box
     }
 
     // MARK: - DeepSeek
@@ -252,8 +313,7 @@ final class PopoverViewController: NSViewController {
             )
         }
 
-        let primaryIndex = snapshot.balances.firstIndex(where: { $0.currency == "CNY" }) ?? 0
-        let primary = snapshot.balances[primaryIndex]
+        let primary = snapshot.primaryBalance ?? snapshot.balances[0]
         let amount = UI.valueLabel(
             Format.balanceAmount(primary.total, currency: primary.currency)
         )
@@ -263,33 +323,24 @@ final class PopoverViewController: NSViewController {
             weight: .semibold,
             color: palette.accentText
         )
-        currency.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let headline = UI.hstack([amount, currency], spacing: 3, alignment: .lastBaseline)
-
-        var secondaryParts = snapshot.balances.enumerated()
-            .filter { $0.offset != primaryIndex }
-            .map { Format.balanceWithCode($0.element) }
-        if !snapshot.isAvailable {
-            secondaryParts.append("不可用")
-        }
-        let footnote = UI.label(
-            secondaryParts.joined(separator: " · "),
-            size: 11,
-            color: snapshot.isAvailable ? .secondaryLabelColor : Theme.warning,
-            monospacedDigits: true
+        let unavailable = snapshot.isAvailable ? nil : UI.label(
+            "不可用",
+            size: 10.5,
+            weight: .semibold,
+            color: Theme.warning
         )
-        footnote.alignment = .right
 
         return makeCard(
             palette: palette,
             parts: CardParts(
                 name: "DeepSeek",
-                headline: headline,
+                valueColumn: rightValueColumn(amount, unit: currency, note: unavailable),
                 meta: subline("账户余额", symbol: "wallet.bifold", palette: palette),
-                trailing: nil,
-                footnote: footnote,
+                titleAccessory: nil,
                 errors: provider.error.map { [$0] } ?? [],
-                fraction: nil
+                fraction: snapshot
+                    .progressFraction(totalQuota: state.deepseekTotalQuota)
+                    .map { CGFloat($0) }
             )
         )
     }
@@ -313,10 +364,9 @@ final class PopoverViewController: NSViewController {
             palette: palette,
             parts: CardParts(
                 name: "MiniMax",
-                headline: weeklyHeadline(weekly, palette: palette),
+                valueColumn: weeklyValueColumn(weekly, palette: palette),
                 meta: resetDateLabel(weekly.resetAt, palette: palette),
-                trailing: nil,
-                footnote: nil,
+                titleAccessory: nil,
                 errors: provider.error.map { [$0] } ?? [],
                 fraction: meterFraction(weekly)
             )
@@ -328,7 +378,7 @@ final class PopoverViewController: NSViewController {
     private func sub2APICard(_ state: PopoverSnapshot) -> NSView {
         let provider = state.sub2api
         let reset = state.resetCredits
-        let palette = Theme.sub2API
+        let palette = state.sub2apiCodexStyle ? Theme.codex : Theme.sub2API
 
         let countText = reset.info?.availableCount.map(String.init) ?? "—"
         let resetTitle = reset.isLoading ? "查询中…" : "查询重置卡 · \(countText)"
@@ -352,10 +402,9 @@ final class PopoverViewController: NSViewController {
                 palette: palette,
                 parts: CardParts(
                     name: "Sub2API",
-                    headline: weeklyHeadline(weekly, palette: palette),
+                    valueColumn: weeklyValueColumn(weekly, palette: palette),
                     meta: resetDateLabel(weekly.resetAt, palette: palette),
-                    trailing: resetButton,
-                    footnote: nil,
+                    titleAccessory: resetButton,
                     errors: errors,
                     fraction: meterFraction(weekly)
                 )
@@ -367,7 +416,7 @@ final class PopoverViewController: NSViewController {
             palette: palette,
             isLoading: provider.isLoading,
             error: provider.error,
-            extraRows: [UI.hstack([UI.spacer(), resetButton], spacing: 0)]
+            titleAccessory: resetButton
         )
     }
 
@@ -391,29 +440,27 @@ final class PopoverViewController: NSViewController {
 
     private struct CardParts {
         let name: String
-        /// Primary value with its unit caption.
-        let headline: NSView
+        /// Right-aligned value with its unit below.
+        let valueColumn: NSView
         /// Footnote with a leading icon: reset time or balance label.
         let meta: NSView
-        /// Right-hand control, when the card has one.
-        let trailing: NSView?
-        /// Right-hand secondary value, when the card has one.
-        let footnote: NSView?
+        /// Control placed immediately to the right of the provider name.
+        let titleAccessory: NSView?
         let errors: [String]
         let fraction: CGFloat?
     }
 
     private func makeCard(palette: Theme.Palette, parts: CardParts) -> NSView {
-        var rows: [NSView] = [
-            UI.hstack(
-                [providerName(parts.name), UI.spacer(), parts.headline],
-                spacing: 6
-            )
-        ]
-        var second: [NSView] = [parts.meta, UI.spacer()]
-        if let right = parts.trailing ?? parts.footnote { second.append(right) }
-        rows.append(UI.hstack(second, spacing: 6))
-
+        var titleViews: [NSView] = [providerName(parts.name)]
+        if let accessory = parts.titleAccessory { titleViews.append(accessory) }
+        let titleRow = UI.hstack(titleViews, spacing: 6)
+        let leftColumn = UI.vstack([titleRow, parts.meta], spacing: 2, alignment: .leading)
+        let mainRow = UI.hstack(
+            [leftColumn, UI.spacer(), parts.valueColumn],
+            spacing: 6,
+            alignment: .top
+        )
+        var rows: [NSView] = [mainRow]
         for error in parts.errors {
             rows.append(UI.errorLabel(error))
         }
@@ -427,7 +474,7 @@ final class PopoverViewController: NSViewController {
         // same horizontal line, whatever rows the text block happens to have.
         let body = UI.hstack(
             [
-                LogoTileView(palette: palette, accessibilityLabel: "\(parts.name) 标识"),
+                LogoTileView(palette: palette, accessibilityLabel: logoLabel(palette, name: parts.name)),
                 content,
             ],
             spacing: 9,
@@ -441,7 +488,26 @@ final class PopoverViewController: NSViewController {
         )
     }
 
-    private func weeklyHeadline(_ weekly: WeeklyQuota, palette: Theme.Palette) -> NSView {
+    private func rightValueColumn(
+        _ value: NSTextField,
+        unit: NSTextField,
+        note: NSTextField? = nil
+    ) -> NSView {
+        value.alignment = .right
+        unit.alignment = .right
+        var views: [NSView] = [value, unit]
+        if let note {
+            note.alignment = .right
+            views.append(note)
+        }
+        return UI.vstack(views, spacing: 1, alignment: .trailing)
+    }
+
+    private func logoLabel(_ palette: Theme.Palette, name: String) -> String {
+        palette.logo == Theme.codex.logo ? "Codex 标识" : "\(name) 标识"
+    }
+
+    private func weeklyValueColumn(_ weekly: WeeklyQuota, palette: Theme.Palette) -> NSView {
         let percent = UI.valueLabel(Format.percent(weekly.remainingPercent))
         // A low quota turns the number, its caption and the meter to the warning colour.
         let low = weekly.remainingPercent <= Theme.lowQuotaThreshold
@@ -452,8 +518,7 @@ final class PopoverViewController: NSViewController {
             weight: .semibold,
             color: low ? Theme.warning : palette.accentText
         )
-        caption.setContentCompressionResistancePriority(.required, for: .horizontal)
-        return UI.hstack([percent, caption], spacing: 3, alignment: .lastBaseline)
+        return rightValueColumn(percent, unit: caption)
     }
 
     private func meterFraction(_ weekly: WeeklyQuota) -> CGFloat {
@@ -498,19 +563,21 @@ final class PopoverViewController: NSViewController {
         palette: Theme.Palette,
         isLoading: Bool,
         error: String?,
-        extraRows: [NSView] = []
+        titleAccessory: NSView? = nil
     ) -> NSView {
-        var rows: [NSView] = [providerName(name)]
+        var titleViews: [NSView] = [providerName(name)]
+        if let titleAccessory { titleViews.append(titleAccessory) }
+        titleViews.append(UI.spacer())
+        var rows: [NSView] = [UI.hstack(titleViews, spacing: 6)]
         if isLoading {
             rows.append(loadingLabel())
         } else if let error {
             rows.append(UI.errorLabel(error))
         }
-        rows += extraRows
 
         let body = UI.hstack(
             [
-                LogoTileView(palette: palette, accessibilityLabel: "\(name) 标识"),
+                LogoTileView(palette: palette, accessibilityLabel: logoLabel(palette, name: name)),
                 UI.vstack(rows, spacing: 3),
             ],
             spacing: 9,

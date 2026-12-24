@@ -55,6 +55,31 @@ struct DeepSeekSnapshot: Equatable {
     let balances: [DeepSeekBalance]
 }
 
+extension DeepSeekSnapshot {
+    /// The balance the cards feature: CNY when present, otherwise the first one.
+    var primaryBalance: DeepSeekBalance? {
+        balances.first(where: { $0.currency == "CNY" }) ?? balances.first
+    }
+
+    /// Remaining share of the user's configured total (0...1).
+    func progressFraction(totalQuota: Double) -> Double? {
+        guard totalQuota.isFinite, totalQuota > 0,
+              let balance = primaryBalance?.numericTotal,
+              balance.isFinite else { return nil }
+        return min(1, max(0, balance / totalQuota))
+    }
+}
+
+extension DeepSeekBalance {
+    /// API totals can contain grouping separators even though they are strings.
+    var numericTotal: Double? {
+        let normalized = total
+            .replacingOccurrences(of: ",", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return Double(normalized)
+    }
+}
+
 struct WeeklyQuota: Equatable {
     /// 0...100, remaining rather than used.
     let remainingPercent: Double

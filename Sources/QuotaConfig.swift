@@ -1,8 +1,15 @@
 import Foundation
 
+enum StatusBarMode: String, Codable, CaseIterable {
+    case numbers
+    case rings
+    case iconOnly
+}
+
 struct AppConfig: Codable, Equatable {
     static let defaultSub2APIBaseURL = "https://sub2api.darkred.vip:8888"
     static let defaultSub2APIAccountID = 5
+    static let defaultDeepSeekTotalQuota: Double = 100
 
     var deepseekAPIKey: String
     var minimaxAPIKey: String
@@ -10,6 +17,12 @@ struct AppConfig: Codable, Equatable {
     var sub2apiBaseURL: String
     var sub2apiAccountID: Int
     var didPrompt: Bool
+    var showDeepSeek: Bool
+    var showMiniMax: Bool
+    var showSub2API: Bool
+    var sub2apiCodexStyle: Bool
+    var statusBarMode: StatusBarMode
+    var deepseekTotalQuota: Double
 
     init(
         deepseekAPIKey: String = "",
@@ -17,7 +30,13 @@ struct AppConfig: Codable, Equatable {
         sub2apiAdminKey: String = "",
         sub2apiBaseURL: String = AppConfig.defaultSub2APIBaseURL,
         sub2apiAccountID: Int = AppConfig.defaultSub2APIAccountID,
-        didPrompt: Bool = false
+        didPrompt: Bool = false,
+        showDeepSeek: Bool = true,
+        showMiniMax: Bool = true,
+        showSub2API: Bool = true,
+        sub2apiCodexStyle: Bool = false,
+        statusBarMode: StatusBarMode = .numbers,
+        deepseekTotalQuota: Double = AppConfig.defaultDeepSeekTotalQuota
     ) {
         self.deepseekAPIKey = deepseekAPIKey
         self.minimaxAPIKey = minimaxAPIKey
@@ -25,6 +44,16 @@ struct AppConfig: Codable, Equatable {
         self.sub2apiBaseURL = sub2apiBaseURL
         self.sub2apiAccountID = sub2apiAccountID
         self.didPrompt = didPrompt
+        self.showDeepSeek = showDeepSeek
+        self.showMiniMax = showMiniMax
+        self.showSub2API = showSub2API
+        self.sub2apiCodexStyle = sub2apiCodexStyle
+        self.statusBarMode = statusBarMode
+        self.deepseekTotalQuota = deepseekTotalQuota
+    }
+
+    private enum LegacyCodingKeys: String, CodingKey {
+        case showStatusBarQuota
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -34,6 +63,12 @@ struct AppConfig: Codable, Equatable {
         case sub2apiBaseURL
         case sub2apiAccountID
         case didPrompt
+        case showDeepSeek
+        case showMiniMax
+        case showSub2API
+        case sub2apiCodexStyle
+        case statusBarMode
+        case deepseekTotalQuota
     }
 
     init(from decoder: Decoder) throws {
@@ -46,6 +81,31 @@ struct AppConfig: Codable, Equatable {
         sub2apiAccountID = try container.decodeIfPresent(Int.self, forKey: .sub2apiAccountID)
             ?? AppConfig.defaultSub2APIAccountID
         didPrompt = try container.decodeIfPresent(Bool.self, forKey: .didPrompt) ?? false
+        // Older configs predate these switches and showed every provider, so
+        // the visibility defaults stay true when the keys are absent.
+        showDeepSeek = try container.decodeIfPresent(Bool.self, forKey: .showDeepSeek) ?? true
+        showMiniMax = try container.decodeIfPresent(Bool.self, forKey: .showMiniMax) ?? true
+        showSub2API = try container.decodeIfPresent(Bool.self, forKey: .showSub2API) ?? true
+        sub2apiCodexStyle = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .sub2apiCodexStyle
+        ) ?? false
+        // The previous boolean switch maps onto the three-way mode:
+        // on -> numbers, off -> icon-only; absent means numbers.
+        let legacyShowsQuota = try decoder
+            .container(keyedBy: LegacyCodingKeys.self)
+            .decodeIfPresent(Bool.self, forKey: .showStatusBarQuota) ?? true
+        if let rawMode = try container.decodeIfPresent(String.self, forKey: .statusBarMode),
+           let savedMode = StatusBarMode(rawValue: rawMode) {
+            statusBarMode = savedMode
+        } else {
+            statusBarMode = legacyShowsQuota ? .numbers : .iconOnly
+        }
+        let total = try container.decodeIfPresent(Double.self, forKey: .deepseekTotalQuota)
+            ?? AppConfig.defaultDeepSeekTotalQuota
+        deepseekTotalQuota = total.isFinite && total > 0
+            ? total
+            : AppConfig.defaultDeepSeekTotalQuota
     }
 }
 

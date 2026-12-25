@@ -83,12 +83,19 @@ private func testDeepSeek() throws {
     } else {
         expect(false, "DeepSeek progress fraction should exist")
     }
+    if let usage = parsed.usageFraction(totalQuota: 100) {
+        expect(abs(usage - 0.8202) < 0.0000001, "DeepSeek usage is the complement of remaining")
+    } else {
+        expect(false, "DeepSeek usage fraction should exist")
+    }
+    expect(parsed.usageFraction(totalQuota: 0) == nil, "zero total quota yields no usage")
     expect(parsed.progressFraction(totalQuota: 0) == nil, "zero total quota yields no progress")
     let overQuota = DeepSeekSnapshot(
         isAvailable: true,
         balances: [DeepSeekBalance(currency: "CNY", total: "150")]
     )
     expectEqual(overQuota.progressFraction(totalQuota: 100), 1, "progress is capped at 100%")
+    expectEqual(overQuota.usageFraction(totalQuota: 100), 0, "over-quota balance yields zero usage")
     let grouped = DeepSeekSnapshot(
         isAvailable: true,
         balances: [DeepSeekBalance(currency: "CNY", total: "1,234.50")]

@@ -9,6 +9,7 @@ enum Theme {
     static let meterHeight: CGFloat = 3
     static let logoSide: CGFloat = 32
     static let lowQuotaThreshold: Double = 20
+    static let highUsageThreshold: Double = 100 - lowQuotaThreshold
 
     /// One provider's card identity: its logo plus the brand colours the card
     /// wash, glow, meter and captions are built from.
@@ -502,10 +503,11 @@ final class LogoTileView: NSView {
 }
 
 /// One provider card: a brand wash with a hairline edge, a glow behind the
-/// logo, a faint logo watermark, and an optional full-bleed quota meter.
+/// logo, a faint logo watermark, and an optional full-bleed usage meter.
 final class CardView: NSView {
     private let palette: Theme.Palette
-    private let fraction: CGFloat?
+    /// Filled share of the meter. For cards this is usage, not remaining.
+    let usageFraction: CGFloat?
     private let washLayer = CAGradientLayer()
     private let glowLayer = CAGradientLayer()
     private let trackLayer = CALayer()
@@ -514,12 +516,12 @@ final class CardView: NSView {
 
     init(
         palette: Theme.Palette,
-        fraction: CGFloat? = nil,
+        usageFraction: CGFloat? = nil,
         insets: NSEdgeInsets,
         content: NSView
     ) {
         self.palette = palette
-        self.fraction = fraction
+        self.usageFraction = usageFraction
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
@@ -531,7 +533,7 @@ final class CardView: NSView {
         layer?.addSublayer(washLayer)
         layer?.addSublayer(glowLayer)
         glowLayer.type = .radial
-        if fraction != nil {
+        if usageFraction != nil {
             trackLayer.cornerRadius = Theme.meterHeight / 2
             fillLayer.cornerRadius = Theme.meterHeight / 2
             layer?.addSublayer(trackLayer)
@@ -571,13 +573,13 @@ final class CardView: NSView {
         CATransaction.setDisableActions(true)
         washLayer.frame = bounds
         glowLayer.frame = bounds
-        if let fraction {
+        if let usageFraction {
             let height = Theme.meterHeight
             trackLayer.frame = CGRect(x: 0, y: 0, width: bounds.width, height: height)
             fillLayer.frame = CGRect(
                 x: 0,
                 y: 0,
-                width: max(height, bounds.width * fraction),
+                width: max(height, bounds.width * usageFraction),
                 height: height
             )
         }
@@ -605,7 +607,7 @@ final class CardView: NSView {
 
             watermark.alphaValue = Theme.watermarkAlpha.alphaComponent
 
-            let accent = isLow ? Theme.warning : palette.accent
+            let accent = isHighUsage ? Theme.warning : palette.accent
             trackLayer.backgroundColor = accent.withAlphaComponent(0.18).cgColor
             fillLayer.colors = [accent.cgColor, accent.blended(withFraction: 0.22, of: .white)!.cgColor]
             fillLayer.startPoint = CGPoint(x: 0, y: 0.5)
@@ -613,9 +615,13 @@ final class CardView: NSView {
         }
     }
 
-    private var isLow: Bool {
-        guard let fraction else { return false }
-        return Double(fraction) * 100 <= Theme.lowQuotaThreshold
+    static func warns(for usageFraction: CGFloat?) -> Bool {
+        guard let usageFraction else { return false }
+        return Double(usageFraction) * 100 >= Theme.highUsageThreshold
+    }
+
+    private var isHighUsage: Bool {
+        CardView.warns(for: usageFraction)
     }
 }
 

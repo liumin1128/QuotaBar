@@ -386,12 +386,42 @@ private func testCardValueLayout() async throws {
     } else {
         expect(false, "DeepSeek progress fraction exists with the default total")
     }
+    if let usage = store.deepseek.value?.usageFraction(totalQuota: 100) {
+        expect(abs(usage - 0.8205) < 0.0001, "DeepSeek usage is the complement of its balance fraction")
+    } else {
+        expect(false, "DeepSeek usage fraction exists with the default total")
+    }
 
     let popover = PopoverViewController(store: store, onOpenSettings: {})
     _ = popover.view
     let size = popover.preferredSize
     popover.view.frame = NSRect(origin: .zero, size: size)
     popover.view.layoutSubtreeIfNeeded()
+
+    let cards = allViews(CardView.self, in: popover.view)
+    expectEqual(cards.count, 3, "every provider card draws a meter")
+    if let card = cards.first(where: { containsText($0, "DeepSeek") }),
+       let fraction = card.usageFraction {
+        expect(abs(fraction - 0.8205) < 0.0001, "DeepSeek meter fills its used share")
+        expect(card.toolTip?.contains("已使用") == true, "the meter tooltip explains usage")
+    } else {
+        expect(false, "DeepSeek card exposes its usage fraction")
+    }
+    if let card = cards.first(where: { containsText($0, "MiniMax") }),
+       let fraction = card.usageFraction {
+        expect(abs(fraction - 0.08) < 0.0001, "MiniMax meter fills used (100 - 92) percent")
+    } else {
+        expect(false, "MiniMax card exposes its usage fraction")
+    }
+    if let card = cards.first(where: { containsText($0, "OpenAI") }),
+       let fraction = card.usageFraction {
+        expect(abs(fraction - 0.73) < 0.0001, "Sub2API meter fills used (100 - 27) percent")
+    } else {
+        expect(false, "Sub2API card exposes its usage fraction")
+    }
+    expect(CardView.warns(for: 0.80), "eighty percent usage turns the meter to warning color")
+    expect(!CardView.warns(for: 0.79), "usage below eighty percent keeps the brand color")
+    expect(!CardView.warns(for: nil), "missing usage data does not enable warning color")
 
     let fields = allTextFields(in: popover.view)
     let values = fields.filter {
@@ -561,6 +591,17 @@ private func findView<T: NSView>(in root: NSView, where predicate: (T) -> Bool) 
         if let match = findView(in: child, where: predicate) { return match }
     }
     return nil
+}
+
+@MainActor
+private func allViews<T: NSView>(_ type: T.Type, in root: NSView) -> [T] {
+    var matches: [T] = []
+    func visit(_ view: NSView) {
+        if let match = view as? T { matches.append(match) }
+        for child in view.subviews { visit(child) }
+    }
+    visit(root)
+    return matches
 }
 
 @MainActor

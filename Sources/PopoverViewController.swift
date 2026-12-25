@@ -337,8 +337,8 @@ final class PopoverViewController: NSViewController {
                 valueColumn: rightValueColumn(amount, unit: currency, note: unavailable),
                 meta: subline("账户余额", symbol: "wallet.bifold", palette: palette),
                 errors: provider.error.map { [$0] } ?? [],
-                fraction: snapshot
-                    .progressFraction(totalQuota: state.deepseekTotalQuota)
+                usageFraction: snapshot
+                    .usageFraction(totalQuota: state.deepseekTotalQuota)
                     .map { CGFloat($0) }
             )
         )
@@ -366,7 +366,7 @@ final class PopoverViewController: NSViewController {
                 valueColumn: weeklyValueColumn(weekly, palette: palette),
                 meta: resetDateLabel(weekly.resetAt, palette: palette),
                 errors: provider.error.map { [$0] } ?? [],
-                fraction: meterFraction(weekly)
+                usageFraction: usageMeterFraction(weekly)
             )
         )
     }
@@ -388,7 +388,7 @@ final class PopoverViewController: NSViewController {
                     valueColumn: weeklyValueColumn(weekly, palette: palette),
                     meta: sub2APIMeta(resetAt: weekly.resetAt, state: state, palette: palette),
                     errors: errors,
-                    fraction: meterFraction(weekly)
+                    usageFraction: usageMeterFraction(weekly)
                 )
             )
         }
@@ -478,7 +478,7 @@ final class PopoverViewController: NSViewController {
         /// Footnote with a leading icon: reset time or balance label.
         let meta: NSView
         let errors: [String]
-        let fraction: CGFloat?
+        let usageFraction: CGFloat?
     }
 
     private func makeCard(palette: Theme.Palette, parts: CardParts) -> NSView {
@@ -499,7 +499,7 @@ final class PopoverViewController: NSViewController {
 
         let content = UI.vstack(rows, spacing: 4)
         var insets = Theme.tileInsets
-        if parts.fraction != nil {
+        if parts.usageFraction != nil {
             insets.bottom += Theme.meterHeight
         }
         // The logo is one block and all the text is another: centre them on the
@@ -512,12 +512,16 @@ final class PopoverViewController: NSViewController {
             spacing: 12,
             alignment: .centerY
         )
-        return CardView(
+        let card = CardView(
             palette: palette,
-            fraction: parts.fraction,
+            usageFraction: parts.usageFraction,
             insets: insets,
             content: body
         )
+        if let usage = parts.usageFraction {
+            card.toolTip = "底部进度条表示已使用 \(Format.percent(Double(usage) * 100))"
+        }
+        return card
     }
 
     private func rightValueColumn(
@@ -553,8 +557,9 @@ final class PopoverViewController: NSViewController {
         return rightValueColumn(percent, unit: caption)
     }
 
-    private func meterFraction(_ weekly: WeeklyQuota) -> CGFloat {
-        CGFloat(min(100, max(0, weekly.remainingPercent)) / 100)
+    /// Card meters show the used share while the number above shows remaining.
+    private func usageMeterFraction(_ weekly: WeeklyQuota) -> CGFloat {
+        CGFloat(min(100, max(0, 100 - weekly.remainingPercent)) / 100)
     }
 
     private func resetDateLabel(_ resetAt: Date?, palette: Theme.Palette) -> NSView {
@@ -618,7 +623,7 @@ final class PopoverViewController: NSViewController {
 
         return CardView(
             palette: palette,
-            fraction: nil,
+            usageFraction: nil,
             insets: Theme.tileInsets,
             content: body
         )

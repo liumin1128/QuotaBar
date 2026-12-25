@@ -68,6 +68,14 @@ extension DeepSeekSnapshot {
               balance.isFinite else { return nil }
         return min(1, max(0, balance / totalQuota))
     }
+
+    /// Used share of the user's configured total (0...1).
+    /// The card meter uses this; the status-bar ring keeps `progressFraction`
+    /// (remaining) so both visualizations stay intentionally different.
+    func usageFraction(totalQuota: Double) -> Double? {
+        guard let remaining = progressFraction(totalQuota: totalQuota) else { return nil }
+        return 1 - remaining
+    }
 }
 
 extension DeepSeekBalance {

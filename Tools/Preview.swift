@@ -39,6 +39,7 @@ struct Preview {
             }
             try renderSettings(to: output)
             try renderStatusRings(to: output)
+            try renderWhiteStatusRings(to: output)
             print("Previews: \(output.path)")
         } catch {
             fputs("preview failed: \(error)\n", stderr)
@@ -142,6 +143,53 @@ struct Preview {
             )
         }
         print("status-rings: \(Int(size.width))x\(Int(size.height))")
+    }
+
+    @MainActor
+    private static func renderWhiteStatusRings(to output: URL) throws {
+        let rings: [StatusRing?] = [
+            StatusRing(fraction: 17.95 / 100, color: Theme.deepSeek.accent),
+            StatusRing(fraction: 0.92, color: Theme.miniMax.accent),
+            StatusRing(fraction: 0.27, color: Theme.sub2API.accent),
+        ]
+        let size = NSSize(width: 380, height: 100)
+        let root = NSView(frame: NSRect(origin: .zero, size: size))
+
+        let ringView = NSImageView(
+            image: StatusBarRings.image(rings: rings, size: 72, white: true)
+        )
+        ringView.translatesAutoresizingMaskIntoConstraints = false
+        ringView.imageScaling = .scaleProportionallyUpOrDown
+        ringView.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        ringView.heightAnchor.constraint(equalToConstant: 72).isActive = true
+
+        let legend = UI.vstack(
+            [
+                UI.label("状态栏 · 纯白同心圆环（放大示意）", size: 13.5, weight: .semibold),
+                UI.label("内圈 DeepSeek · ¥17.95 / 100", size: 11, color: .secondaryLabelColor),
+                UI.label("中圈 MiniMax · 92% 剩余", size: 11, color: .secondaryLabelColor),
+                UI.label("外圈 Sub2API · 27% 剩余", size: 11, color: .secondaryLabelColor),
+                UI.label("固定白色 · 适合深色菜单栏", size: 10, color: .tertiaryLabelColor),
+            ],
+            spacing: 3,
+            alignment: .leading
+        )
+        let body = UI.hstack([ringView, legend], spacing: 14, alignment: .centerY)
+        root.addSubview(body)
+        NSLayoutConstraint.activate([
+            body.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 22),
+            body.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -20),
+            body.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+        ])
+        root.layoutSubtreeIfNeeded()
+
+        try render(
+            root,
+            contentSize: size,
+            appearance: .darkAqua,
+            to: output.appendingPathComponent("status-rings-white-dark.png")
+        )
+        print("status-rings-white-dark: \(Int(size.width))x\(Int(size.height))")
     }
 
     @MainActor

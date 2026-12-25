@@ -1,6 +1,6 @@
 # 额度条 · QuotaBar
 
-极致精简的 macOS 原生状态栏额度查询应用：纯 AppKit、无第三方依赖、无后台服务、无 Dock 图标。默认面板内容区 **352 × 282 pt**（v1.1 为 300 × 205）；可在设置中开关供应商、切换 Codex 样式，配置 DeepSeek 总额度与状态栏模式（数值 / 同心圆环 / 仅图标）。
+极致精简的 macOS 原生状态栏额度查询应用：纯 AppKit、无第三方依赖、无后台服务、无 Dock 图标。默认面板内容区 **352 × 282 pt**（v1.1 为 300 × 205）；可在设置中开关供应商、切换 Codex 样式，配置 DeepSeek 总额度与状态栏模式（数值 / 彩色圆环 / 纯白圆环 / 仅图标）。
 
 <img src="Resources/AppIcon-1024.png" width="128" alt="额度条应用图标">
 
@@ -32,9 +32,9 @@
 - **供应商显示开关**：设置页按供应商分组，每张卡片右上角的“显示”开关决定它是否出现。关闭后保留该供应商的密钥与地址配置，但不再发起请求，也不会出现在面板或状态栏；状态灯、更新时间与状态栏摘要只统计显示的供应商。全部关闭时，面板显示“没有显示的供应商”，状态栏只保留图标。
 - **DeepSeek 总额度与进度条**：设置页的 DeepSeek 卡片新增“总额度”输入，默认 `100`，必须是大于 0 的数字，按主余额币种计。DeepSeek 卡片底部进度条填充比例 = 主余额 ÷ 总额度（截到 0–100%），≤ 20% 时沿用警示色；同一比例也用于状态栏的内圈圆环。
 - **Sub2API 的 Codex 样式**：Sub2API 转发的其实是 Codex 时，打开卡片内的“Codex 样式”开关，标题从 Sub2API 改为 OpenAI，logo 从 Sub2API 换成 Codex 的云朵 `>_` 标识，渐变底色、光晕、额度条和小字主题色也从青色换成 Codex 的薰衣草蓝；关闭开关后恢复原样。
-- **状态栏显示模式**：设置页提供“数值 / 圆环 / 仅图标”三段选择。“数值”显示 `¥17.95 · 92% · 27%` 摘要（只包含已打开的供应商）；“圆环”在菜单栏绘制三层同心圆环，由内到外依次是 DeepSeek、MiniMax、Sub2API 的剩余占比，沿用各供应商主题色（Codex 样式时外圈用 Codex 主题色；隐藏的供应商与对应的圆环一起省略，未取得数据时只显示轨道）；“仅图标”只保留柱状图。左键打开面板、右键菜单在所有模式下不变。
-- **设置页重排**：按供应商分组的卡片（640 × 896 pt），包含每家的凭据、显示开关、DeepSeek 总额度与 Sub2API 的服务设置；屏幕可用高度不足时在窗口内滚动。状态栏模式用分段控件选择。预览：[浅色](docs/previews/settings-light.png)、[深色](docs/previews/settings-dark.png)。
-- **新增预览**：Codex 样式 [浅色](docs/previews/popover-codex-light.png)、[深色](docs/previews/popover-codex-dark.png)；隐藏 MiniMax 后的精简面板 [浅色](docs/previews/popover-filtered-light.png)、[深色](docs/previews/popover-filtered-dark.png)；同心圆环放大示意 [浅色](docs/previews/status-rings-light.png)、[深色](docs/previews/status-rings-dark.png)。
+- **状态栏显示模式**：设置页提供“数值 / 彩色圆环 / 纯白圆环 / 仅图标”四段选择。“数值”显示 `¥17.95 · 92% · 27%` 摘要（只包含已打开的供应商）；“彩色圆环”在菜单栏绘制三层同心圆环，由内到外依次是 DeepSeek、MiniMax、Sub2API 的剩余占比，沿用各供应商主题色（Codex 样式时外圈用 Codex 主题色；隐藏的供应商与对应的圆环一起省略，未取得数据时只显示轨道）；“纯白圆环”保持相同的三层数据与轨道，仅把全部描边统一为固定白色（`NSColor.white`，轨道 24% 不透明；适合深色菜单栏）；“仅图标”只保留柱状图。左键打开面板、右键菜单在所有模式下不变。
+- **设置页重排**：按供应商分组的卡片（640 × 900 pt），包含每家的凭据、显示开关、DeepSeek 总额度与 Sub2API 的服务设置；屏幕可用高度不足时在窗口内滚动。状态栏模式用分段控件选择。预览：[浅色](docs/previews/settings-light.png)、[深色](docs/previews/settings-dark.png)。
+- **新增预览**：Codex 样式 [浅色](docs/previews/popover-codex-light.png)、[深色](docs/previews/popover-codex-dark.png)；隐藏 MiniMax 后的精简面板 [浅色](docs/previews/popover-filtered-light.png)、[深色](docs/previews/popover-filtered-dark.png)；同心圆环放大示意 [浅色](docs/previews/status-rings-light.png)、[深色](docs/previews/status-rings-dark.png)；新增的[纯白圆环放大示意](docs/previews/status-rings-white-dark.png)。
 
 ### 标识来源与商标
 
@@ -120,7 +120,7 @@ cd QuotaBar
 
 - 应用以 `0600` 权限原子写入配置，父目录为 `0700`；可用 `QUOTABAR_CONFIG_PATH` 覆盖路径。
 - 这是有意的无依赖方案：没有 Keychain、遥测、崩溃上报或第三方网络库；密钥不会写入日志。
-- 显示开关 `showDeepSeek` / `showMiniMax` / `showSub2API` 缺省为 `true`，`sub2apiCodexStyle` 缺省为 `false`，`statusBarMode` 缺省为 `"numbers"`（可选 `"numbers"` / `"rings"` / `"iconOnly"`），`deepseekTotalQuota` 缺省为 `100`；旧配置没有这些键时按默认读取。上一版的 `showStatusBarQuota` 布尔会迁移到对应模式（`true` → `"numbers"`，`false` → `"iconOnly"`）。
+- 显示开关 `showDeepSeek` / `showMiniMax` / `showSub2API` 缺省为 `true`，`sub2apiCodexStyle` 缺省为 `false`，`statusBarMode` 缺省为 `"numbers"`（可选 `"numbers"` / `"rings"` / `"whiteRings"` / `"iconOnly"`；`"rings"` 为彩色圆环，`"whiteRings"` 为纯白单色圆环），`deepseekTotalQuota` 缺省为 `100`；旧配置没有这些键时按默认读取。上一版的 `showStatusBarQuota` 布尔会迁移到对应模式（`true` → `"numbers"`，`false` → `"iconOnly"`）。
 - 设置窗口只接受 HTTPS 的 Sub2API 服务地址；保存时会校验地址与正整数账号 ID，然后清空旧快照并只重新查询已打开的供应商。
 - 设置窗口预览：[浅色](docs/previews/settings-light.png)、[深色](docs/previews/settings-dark.png)。
 
@@ -139,7 +139,7 @@ cd QuotaBar
 - 刷新失败会保留上次成功结果并标出错误；不会因为单次失败清空已有数据。
 - 周额度展示的是**剩余**，不是已用；标题明确写“周剩余”。
 - 重置时间显示为相对倒计时（如 `6 天 14 小时后重置`），具体日期时间放在 tooltip 里；Sub2API 的副行以“ - N 张重置卡”结束。
-- 状态栏“圆环”模式固定内圈 DeepSeek、中圈 MiniMax、外圈 Sub2API；每圈弧长按剩余占比绘制（DeepSeek 为余额 ÷ 总额度），隐藏的供应商不画。
+- 状态栏圆环模式固定内圈 DeepSeek、中圈 MiniMax、外圈 Sub2API；每圈弧长按剩余占比绘制（DeepSeek 为余额 ÷ 总额度），隐藏的供应商不画。彩色圆环沿用各供应商主题色；纯白圆环是固定白色的单色版本，数据和几何完全相同，适合深色菜单栏。
 - 副行中的“N 张重置卡”每次点击都只发起同一只读 GET，不发送任何写操作；失败时保留上次张数，错误显示在块内。
 
 ## 小体积与资源
@@ -155,16 +155,16 @@ cd QuotaBar
 | 面板内容区 | 默认 **352 × 282 pt**（空配置态 352 × 252；隐藏 MiniMax 的 Codex 视图 352 × 208；全部隐藏 352 × 136） |
 | 面板可见元素 | 默认全显示：15 个标签，3 个按钮，3 个 logo；空配置态 9 个标签，3 个按钮，3 个 logo |
 | 刷新负载 | 启动一轮 + 驻留每 5 分钟一轮；只查询已打开的供应商；打开面板超过 60 秒未查询时补一轮 |
-| 设置窗口内容区 | 640 × 896 pt（可用高度不足时滚动） |
+| 设置窗口内容区 | 640 × 900 pt（可用高度不足时滚动） |
 
 没有嵌入 SwiftUI 或第三方库；界面全部是 AppKit 控件，卡片、额度条和按钮表面由 `CardView` / `ChipButton` 用 Core Animation 图层绘制。功能图标用系统 SF Symbols，图片资源是 `Resources/` 里的四个 SVG 平台标识（共约 7.4 KB）与 `AppIcon.icns` 应用图标（约 1.7 MB，另存 1024px 的 `AppIcon-1024.png`），随构建复制进 `.app/Contents/Resources`。
 
 ## 验证
 
 ```bash
-./test.sh        # 63 项解析 / 配置 / 权限测试，离线，可重复
+./test.sh        # 66 项解析 / 配置 / 权限测试，离线，可重复
 ./display-test.sh
-                 # 91 项显示/布局行为测试（mock API）：查询门控、状态栏数值与圆环数据、设置页控件、总额度校验与回读、Codex 卡片标题联动、相对重置时间
+                 # 103 项显示/布局行为测试（mock API）：查询门控、状态栏数值与圆环数据、纯白圆环像素检查、设置页控件、总额度校验与回读、Codex 卡片标题联动、相对重置时间
 ./preview.sh [目录]
                  # 用固定快照离线渲染默认/低额度/空配置/Codex 样式/隐藏供应商/状态栏圆环示意/设置页，不联网、不需要密钥
 ./probe.sh       # 用应用自己的 URLSession 客户端实际请求三组接口（只读）
@@ -173,8 +173,8 @@ cd QuotaBar
                  # 程序化点击查询重置卡、刷新全部、设置并检查 store 状态 → 空配置态
 ```
 
-- `./test.sh` 63/63、`./display-test.sh` 91/91 通过；`./build.sh` 构建通过（可执行文件约 351 KB，整包约 2.1 MB）。
-- `./preview.sh docs/previews` 渲染了默认、低额度、空配置、Codex 样式、隐藏 MiniMax、状态栏圆环示意与设置页的浅色/深色图；设置页尺寸 640 × 896 pt，在当前屏幕可见高度内无需滚动，可用高度不足时由 `NSScrollView` 滚动。
+- `./test.sh` 66/66、`./display-test.sh` 103/103 通过；`./build.sh` 构建通过（可执行文件约 351 KB，整包约 2.1 MB）。
+- `./preview.sh docs/previews` 渲染了默认、低额度、空配置、Codex 样式、隐藏 MiniMax、状态栏圆环示意（含纯白版本）与设置页的浅色/深色图；设置页尺寸 640 × 900 pt，在当前屏幕可见高度内无需滚动，可用高度不足时由 `NSScrollView` 滚动。
 - 本轮未重跑 `ui-test.sh`（它需要真实密钥并联网）；README 里的面板与设置页图都是离线渲染，弹窗底色用近似纯色代替系统玻璃。
 - `Resources/` 与构建产物 `.app/Contents/Resources` 均包含四个 SVG 标识与 `AppIcon.icns`，`Info.plist` 的 `CFBundleIconFile` 指向 `AppIcon`；离线测试验证了设置页的开关保存、回读与面板渲染。
 

@@ -20,7 +20,7 @@ final class SettingsWindowController: NSWindowController {
     private let sub2APIVisibilitySwitch = NSSwitch()
     private let codexStyleSwitch = NSSwitch()
     private let statusBarModeControl = NSSegmentedControl(
-        labels: ["数值", "圆环", "仅图标"],
+        labels: ["数值", "彩色圆环", "纯白圆环", "仅图标"],
         trackingMode: .selectOne,
         target: nil,
         action: nil
@@ -335,7 +335,7 @@ final class SettingsWindowController: NSWindowController {
             spacing: 10
         )
         let hint = UI.label(
-            "数值显示额度摘要；同心圆环由内到外依次为 DeepSeek、MiniMax、Sub2API；仅图标只保留柱状图。",
+            "数值显示额度摘要；彩色圆环由内到外依次为 DeepSeek、MiniMax、Sub2API，并沿用各供应商主题色；纯白圆环是固定白色的单色样式（适合深色菜单栏）；仅图标只保留柱状图。",
             size: 11,
             color: .secondaryLabelColor,
             wraps: true
@@ -450,14 +450,16 @@ final class SettingsWindowController: NSWindowController {
         switch mode {
         case .numbers: return 0
         case .rings: return 1
-        case .iconOnly: return 2
+        case .whiteRings: return 2
+        case .iconOnly: return 3
         }
     }
 
     private func statusBarMode(for segment: Int) -> StatusBarMode {
         switch segment {
         case 1: return .rings
-        case 2: return .iconOnly
+        case 2: return .whiteRings
+        case 3: return .iconOnly
         default: return .numbers
         }
     }

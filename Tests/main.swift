@@ -385,6 +385,20 @@ private func testDisplaySettings() throws {
     expect(decoded.sub2apiCodexStyle, "Codex style persists")
     expectEqual(decoded.statusBarMode, .rings, "ring mode persists")
     expectEqual(decoded.deepseekTotalQuota, 250.5, "DeepSeek total quota persists")
+    let whiteRings = AppConfig(statusBarMode: .whiteRings)
+    let whiteRingsData = try JSONEncoder().encode(whiteRings)
+    let whiteRingsDecoded = try JSONDecoder().decode(AppConfig.self, from: whiteRingsData)
+    expectEqual(whiteRingsDecoded.statusBarMode, .whiteRings, "white ring mode round trips")
+    let whiteRingsJSON = try JSONDecoder().decode(
+        AppConfig.self,
+        from: fixture(#"{"statusBarMode":"whiteRings"}"#)
+    )
+    expectEqual(whiteRingsJSON.statusBarMode, .whiteRings, "white ring mode decodes")
+    let unknownMode = try JSONDecoder().decode(
+        AppConfig.self,
+        from: fixture(#"{"statusBarMode":"unknown"}"#)
+    )
+    expectEqual(unknownMode.statusBarMode, .numbers, "unknown status mode falls back to numbers")
     let zeroTotal = try JSONDecoder().decode(
         AppConfig.self,
         from: fixture(#"{"deepseekTotalQuota": 0}"#)

@@ -200,11 +200,17 @@ private func testSettingsSwitches() async throws {
     expectEqual(switches[2]?.state, .on, "Sub2API starts visible")
     expectEqual(switches[3]?.state, .off, "Codex style starts off")
     expectEqual(statusBarMode.selectedSegment, 0, "status bar starts in number mode")
+    expectEqual(statusBarMode.segmentCount, 4, "status bar exposes four appearance options")
+    expectEqual(
+        statusBarMode.label(forSegment: 2),
+        "纯白圆环",
+        "the pure-white ring style is an explicit option"
+    )
     expectEqual(totalQuotaField.stringValue, "100", "DeepSeek total quota starts at 100")
 
     miniMaxSwitch.state = .off
     codexSwitch.state = .on
-    statusBarMode.selectedSegment = 2
+    statusBarMode.selectedSegment = 3
     totalQuotaField.stringValue = "250"
     guard let save = buttonTitled("保存并刷新", in: root) else {
         expect(false, "save button is reachable")
@@ -251,6 +257,18 @@ private func testSettingsSwitches() async throws {
         ringImage.size.width == 22 && ringImage.size.height == 22,
         "ring image uses the 22pt status-bar canvas"
     )
+    let whiteRingImage = StatusBarRings.image(rings: rings, white: true)
+    expect(!whiteRingImage.isTemplate, "pure-white ring style keeps explicit white pixels")
+    if let coloredStats = rasterStats(StatusBarRings.image(rings: rings, size: 22)),
+       let whiteStats = rasterStats(whiteRingImage) {
+        expect(coloredStats.opaque > 30, "provider-colored rings render visible pixels")
+        expect(coloredStats.maxSaturation > 0.1, "default ring style keeps provider colors")
+        expect(whiteStats.opaque > 30, "pure-white rings render visible pixels")
+        expect(whiteStats.maxSaturation < 0.02, "pure-white rings contain no provider color")
+        expect(whiteStats.minBrightness > 0.8, "pure-white ring pixels are white")
+    } else {
+        expect(false, "ring images can be rasterized for a pixel check")
+    }
 
     let popover = PopoverViewController(store: store, onOpenSettings: {})
     _ = popover.view
@@ -274,7 +292,7 @@ private func testSettingsSwitches() async throws {
     expectEqual(switchNamed("使用 Codex 样式", in: reopenedRoot)?.state, .on, "Codex style reloads on")
     expectEqual(
         segmentedControlNamed("状态栏显示模式", in: reopenedRoot)?.selectedSegment,
-        2,
+        3,
         "icon-only mode reloads"
     )
     expectEqual(
@@ -311,6 +329,17 @@ private func testSettingsSwitches() async throws {
     expectEqual(store.config.statusBarMode, .rings, "ring mode is saved")
     expectEqual(store.statusBarTitle(), "", "ring mode does not show a numeric title")
     expect(StatusBarRings.currentRings(for: store)[1] == nil, "hidden MiniMax stays out of ring mode")
+
+    statusBarAgain.selectedSegment = 2
+    saveAgain.performClick(nil)
+    await waitUntilIdle(store)
+    expectEqual(store.config.statusBarMode, .whiteRings, "white ring mode is saved")
+    expectEqual(store.statusBarTitle(), "", "white ring mode keeps the numeric title hidden")
+    expectEqual(
+        segmentedControlNamed("状态栏显示模式", in: reopenedRoot)?.selectedSegment,
+        2,
+        "white ring mode reloads"
+    )
 
     guard let deepSeekSwitch = switchNamed("显示 DeepSeek", in: reopenedRoot),
           let sub2APISwitch = switchNamed("显示 Sub2API", in: reopenedRoot) else { return }
@@ -476,6 +505,53 @@ private func testRelativeResetFormatting() {
         "重置时间未知",
         "a missing reset time keeps a fallback"
     )
+}
+
+private struct RasterStats {
+    let opaque: Int
+    let maxSaturation: CGFloat
+    let minBrightness: CGFloat
+}
+
+@MainActor
+private func rasterStats(_ image: NSImage, pixels: Int = 88) -> RasterStats? {
+    guard let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: pixels,
+        pixelsHigh: pixels,
+        bitsPerSample: 8,
+        samplesPerPixel: 4,
+        hasAlpha: true,
+        isPlanar: false,
+        colorSpaceName: .deviceRGB,
+        bytesPerRow: 0,
+        bitsPerPixel: 0
+    ), let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
+
+    let rect = NSRect(x: 0, y: 0, width: pixels, height: pixels)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = context
+    NSColor.clear.setFill()
+    NSBezierPath(rect: rect).fill()
+    image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+    context.flushGraphics()
+    NSGraphicsContext.restoreGraphicsState()
+
+    var opaque = 0
+    var maxSaturation: CGFloat = 0
+    var minBrightness: CGFloat = 1
+    for y in 0..<bitmap.pixelsHigh {
+        for x in 0..<bitmap.pixelsWide {
+            guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB),
+                  color.alphaComponent > 0.5 else { continue }
+            let high = max(color.redComponent, color.greenComponent, color.blueComponent)
+            let low = min(color.redComponent, color.greenComponent, color.blueComponent)
+            opaque += 1
+            maxSaturation = max(maxSaturation, high - low)
+            minBrightness = min(minBrightness, high)
+        }
+    }
+    return RasterStats(opaque: opaque, maxSaturation: maxSaturation, minBrightness: minBrightness)
 }
 
 @MainActor

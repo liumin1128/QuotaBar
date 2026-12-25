@@ -251,14 +251,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             button.imagePosition = .imageLeading
             button.title = store.statusBarTitle()
             button.setAccessibilityHelp("点击查看各平台额度；右键打开菜单")
-        case .rings:
+        case .rings, .whiteRings:
             let rings = StatusBarRings.currentRings(for: store)
             if rings.contains(where: { $0 != nil }) {
-                button.image = StatusBarRings.image(rings: rings)
+                let white = store.config.statusBarMode == .whiteRings
+                button.image = StatusBarRings.image(rings: rings, white: white)
                 button.imagePosition = .imageOnly
                 button.title = ""
                 button.setAccessibilityHelp(
-                    "同心圆环显示各供应商额度：由内到外依次为 DeepSeek、MiniMax、Sub2API；点击打开面板，右键打开菜单"
+                    "\(white ? "纯白" : "")同心圆环显示各供应商额度：由内到外依次为 DeepSeek、MiniMax、Sub2API；点击打开面板，右键打开菜单"
                 )
             } else {
                 button.image = statusBarIcon

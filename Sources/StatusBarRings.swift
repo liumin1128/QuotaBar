@@ -9,6 +9,8 @@ struct StatusRing {
 
 /// Draws three concentric quota rings. Slots are fixed (inner to outer:
 /// DeepSeek, MiniMax, Sub2API); a nil slot is a hidden provider and is omitted.
+/// `white` is the optional monochrome style: every stroke uses fixed white
+/// instead of each provider's theme color.
 enum StatusBarRings {
     static let defaultSize: CGFloat = 22
 
@@ -38,7 +40,11 @@ enum StatusBarRings {
         return [deepSeek, miniMax, sub2API]
     }
 
-    static func image(rings: [StatusRing?], size: CGFloat = defaultSize) -> NSImage {
+    static func image(
+        rings: [StatusRing?],
+        size: CGFloat = defaultSize,
+        white: Bool = false
+    ) -> NSImage {
         let image = NSImage(
             size: NSSize(width: size, height: size),
             flipped: false
@@ -56,9 +62,10 @@ enum StatusBarRings {
             for (index, ring) in rings.prefix(radii.count).enumerated() {
                 guard let ring else { continue }
                 let radius = radii[index]
+                let color = white ? NSColor.white : ring.color
 
                 context.setLineCap(.butt)
-                context.setStrokeColor(ring.color.withAlphaComponent(0.24).cgColor)
+                context.setStrokeColor(color.withAlphaComponent(0.24).cgColor)
                 context.addArc(
                     center: center,
                     radius: radius,
@@ -71,7 +78,7 @@ enum StatusBarRings {
                 guard let fraction = ring.fraction else { continue }
                 let clamped = max(0, min(1, fraction))
                 guard clamped > 0 else { continue }
-                context.setStrokeColor(ring.color.cgColor)
+                context.setStrokeColor(color.cgColor)
                 context.setLineCap(.round)
                 if clamped >= 0.999 {
                     context.addArc(

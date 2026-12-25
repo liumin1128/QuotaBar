@@ -3,6 +3,7 @@ import Foundation
 enum StatusBarMode: String, Codable, CaseIterable {
     case numbers
     case rings
+    case whiteRings
     case iconOnly
 }
 
